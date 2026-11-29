@@ -1,7 +1,10 @@
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { logServerFetchFailure } from '@/lib/logServerFetchFailure';
-import { normalizeEventDetailsList } from '@/lib/homepage/homepageApiNormalize';
+import {
+  normalizeEventDetailsList,
+  normalizeEventMediasList,
+} from '@/lib/homepage/homepageApiNormalize';
 import { parseExecutiveCommitteeTeamMembersResponse } from '@/lib/parseExecutiveCommitteeTeamMembersResponse';
 import type { EventSponsorsDTO, EventWithMedia, ExecutiveCommitteeTeamMemberDTO } from '@/types';
 
@@ -20,6 +23,36 @@ function parseSponsorList(data: unknown): EventSponsorsDTO[] {
     return (data as { content: EventSponsorsDTO[] }).content;
   }
   return [];
+}
+
+async function fetchMediaFileUrl(query: string): Promise<string | undefined> {
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/event-medias?${query}`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) return undefined;
+  return normalizeEventMediasList(await res.json())[0]?.fileUrl || undefined;
+}
+
+/**
+ * Same image the browser picks for a listing card (homepage hero image, then hero image).
+ * Done on the server so the first HTML shows the real poster instead of the default image.
+ */
+async function withListingThumbnails(events: EventWithMedia[]): Promise<EventWithMedia[]> {
+  const tenant = encodeURIComponent(getTenantId());
+  return Promise.all(
+    events.map(async (event) => {
+      if (event.thumbnailUrl || event.id == null) return event;
+      try {
+        const base = `tenantId.equals=${tenant}&eventId.equals=${event.id}`;
+        const thumbnailUrl =
+          (await fetchMediaFileUrl(`${base}&isHomePageHeroImage.equals=true`)) ??
+          (await fetchMediaFileUrl(`${base}&isHeroImage.equals=true`));
+        return { ...event, thumbnailUrl };
+      } catch {
+        return event;
+      }
+    })
+  );
 }
 
 async function fetchEventPage(params: URLSearchParams): Promise<EventWithMedia[]> {
@@ -54,7 +87,7 @@ export async function fetchHomepageListingEventsServer(): Promise<HomepageListin
       })
     );
     if (current.length > 0) {
-      return { events: current, isUpcoming: true };
+      return { events: await withListingThumbnails(current), isUpcoming: true };
     }
 
     const past = await fetchEventPage(
@@ -67,7 +100,7 @@ export async function fetchHomepageListingEventsServer(): Promise<HomepageListin
         'isActive.equals': 'true',
       })
     );
-    return { events: past, isUpcoming: false };
+    return { events: await withListingThumbnails(past), isUpcoming: false };
   } catch (error) {
     logServerFetchFailure('fetchHomepageListingEventsServer', error);
     return { events: [], isUpcoming: true };
