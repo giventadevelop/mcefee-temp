@@ -1,11 +1,11 @@
 import { Metadata } from 'next';
-import MemberPortalClient from './MemberPortalClient';
+import MembersPortalContent from '@/components/membership/MembersPortalContent';
 import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
 import subpageStyles from '@/components/SubpageHomeDesign.module.css';
 
 export const metadata: Metadata = {
   title: 'Members',
-  description: 'Member portal – manage your membership and access member-only content.',
+  description: 'Members area: your membership and member-only content.',
 };
 
 export default function MemberPortalPage() {
@@ -20,7 +20,7 @@ export default function MemberPortalPage() {
           style={{ paddingTop: '120px', paddingBottom: '2rem' }}
         >
           <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto">
-            <MemberPortalClient homepageDesign />
+            <MembersPortalContent homepageDesign />
           </div>
         </div>
       </div>
