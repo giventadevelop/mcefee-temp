@@ -14,6 +14,8 @@ import { isDonationBasedEvent, isTicketedFundraiserEvent } from '@/lib/donation/
 import { resolveBuyTicketsTarget, resolveRegisterTarget } from '@/lib/eventcube/utils';
 import EventCardResultsPanel from '@/components/competitions/EventCardResultsPanel';
 import PublicListSearchCombobox from '@/components/public/PublicListSearchCombobox';
+import { ShareButton } from '@/components/ShareButton';
+import { CopyFieldButton } from '@/components/CopyFieldButton';
 import {
   fetchPublicSearchPage,
   fetchPublicTypeahead,
@@ -275,10 +277,14 @@ export default function EventsPageClient({
           processedEvents.push(event);
         });
 
-        // Sort by startDate to show earliest events first
+        // Future: earliest first; Past: newest first (match API sort + kcnj)
         processedEvents.sort((a, b) => {
           if (!a.startDate || !b.startDate) return 0;
-          return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+          const aKey = a.startDate.split('T')[0];
+          const bKey = b.startDate.split('T')[0];
+          return loadingPastEvents
+            ? bKey.localeCompare(aKey)
+            : aKey.localeCompare(bKey);
         });
 
         // Limit to EVENTS_PAGE_SIZE (20) events for display after filtering
@@ -730,20 +736,11 @@ export default function EventsPageClient({
                         {event.startTime && `${formatTime(event.startTime)}${event.endTime ? ` – ${formatTime(event.endTime)}` : ''} (EDT)`}
                         {event.location && (
                           <span className="mh-event-card-loc-tools">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(event.location || '');
-                                alert('Address copied to clipboard!');
-                              }}
+                            <CopyFieldButton
+                              value={event.location || ''}
+                              label="address"
                               className="mh-event-icon-btn mh-event-icon-btn--copy"
-                              title="Copy Address"
-                              aria-label="Copy address to clipboard"
-                            >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                              </svg>
-                            </button>
+                            />
                             <a
                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location || '')}`}
                               target="_blank"
@@ -751,14 +748,31 @@ export default function EventsPageClient({
                               className="mh-event-icon-btn mh-event-icon-btn--maps"
                               title="Open in Google Maps"
                               aria-label="Open location in Google Maps"
+                              onClick={(e) => e.stopPropagation()}
                             >
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                               </svg>
                             </a>
+                            {event.id != null && (
+                              <ShareButton
+                                url={`/events/${event.id}`}
+                                title={event.title || 'Event'}
+                                text={event.title || 'Event'}
+                              />
+                            )}
                           </span>
                         )}
                       </p>
+                    )}
+                    {!event.location && event.id != null && (
+                      <div className="mh-event-card-loc-tools" style={{ marginTop: '0.5rem' }}>
+                        <ShareButton
+                          url={`/events/${event.id}`}
+                          title={event.title || 'Event'}
+                          text={event.title || 'Event'}
+                        />
+                      </div>
                     )}
 
                     {event.description && (

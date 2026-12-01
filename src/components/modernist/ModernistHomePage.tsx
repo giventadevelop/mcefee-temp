@@ -22,6 +22,8 @@ import { useTenantSettings } from '@/components/TenantSettingsProvider';
 import { useEventsData } from '@/hooks/useEventsData';
 import { useDeferredFetch } from '@/hooks/usePageReady';
 import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
+import { CopyFieldButton } from '@/components/CopyFieldButton';
+import { ShareButton } from '@/components/ShareButton';
 // Keep a client import as HMR backup; root layout also imports this permanently.
 import '@/styles/modernist-homepage.css';
 
@@ -333,7 +335,18 @@ function FeaturedEventsModernist({ items }: { items: FeaturedEventWithMedia[] })
                 {event.location && (
                   <div className="mh-featured-meta-row">
                     <span className="mh-featured-meta-label">Venue</span>
-                    <span className="mh-featured-meta-value">{event.location}</span>
+                    <span className="mh-featured-meta-value inline-flex flex-wrap items-center justify-end gap-2">
+                      <span>{event.location}</span>
+                      <CopyFieldButton value={event.location} label="address" />
+                      {event.id != null && (
+                        <ShareButton
+                          url={`/events/${event.id}`}
+                          title={event.title || 'Event'}
+                          text={event.title || 'Event'}
+                          className="footer-copy-btn"
+                        />
+                      )}
+                    </span>
                   </div>
                 )}
                 <div className="mh-featured-meta-row">

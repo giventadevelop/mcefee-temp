@@ -8,6 +8,7 @@ import { useTenantSettings } from "@/components/TenantSettingsProvider";
 import GoogleAdSenseRegion from "@/components/ads/GoogleAdSenseRegion";
 import AdSenseConsentBanner from "@/components/ads/AdSenseConsentBanner";
 import { SocialIconLink } from "@/components/social/SocialIconLink";
+import { CopyFieldButton } from "@/components/CopyFieldButton";
 
 // Back-to-top button component with comprehensive styling
 const BackToTopButton = () => {
@@ -175,17 +176,22 @@ const Footer = () => {
               <div className="space-y-3.5 md:space-y-4">
                 <div className="flex items-start gap-3">
                   <MapPin size={18} className="footer-contact-icon text-blue-400 mt-0.5 flex-shrink-0" strokeWidth={2} />
-                  <p className="footer-address text-gray-400 font-inter text-sm leading-relaxed text-left">
-                    <span className="block font-medium text-gray-300">MCEFEE</span>
-                    <span className="block">
-                      Malayali Cultural Exchange Foundation for Education and Events
-                    </span>
-                    <span className="block mt-1">New Jersey, USA</span>
-                  </p>
+                  <div className="footer-address text-gray-400 font-inter text-sm leading-relaxed text-left min-w-0">
+                    <p>
+                      <span className="block font-medium text-gray-300">MCEFEE</span>
+                      <span className="block">
+                        Malayali Cultural Exchange Foundation for Education and Events
+                      </span>
+                      <span className="mt-1 inline-flex items-center gap-2 flex-wrap">
+                        <span>New Jersey, USA</span>
+                        <CopyFieldButton value="New Jersey, USA" label="address" />
+                      </span>
+                    </p>
+                  </div>
                 </div>
 
                 {contactPhone && (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <Phone size={18} className="footer-contact-icon text-blue-400 flex-shrink-0" strokeWidth={2} />
                     <a
                       href={`tel:${contactPhone.replace(/\s/g, '')}`}
@@ -193,6 +199,7 @@ const Footer = () => {
                     >
                       {contactPhone}
                     </a>
+                    <CopyFieldButton value={contactPhone} label="phone number" />
                   </div>
                 )}
 
@@ -205,6 +212,7 @@ const Footer = () => {
                     >
                       {contactEmail}
                     </a>
+                    <CopyFieldButton value={contactEmail} label="email address" />
                   </div>
                 )}
               </div>

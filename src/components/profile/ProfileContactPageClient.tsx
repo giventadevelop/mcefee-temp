@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import type { PublicProfileDTO } from '@/types/profileSite';
+import { CopyFieldButton } from '@/components/CopyFieldButton';
 
 export function ProfileContactPageClient({ profile }: { profile: PublicProfileDTO }) {
   const socials = [
@@ -61,10 +62,11 @@ export function ProfileContactPageClient({ profile }: { profile: PublicProfileDT
   return (
     <div className="space-y-8">
       {profile.contactEmail && (
-        <p className="font-body text-lg">
+        <p className="font-body text-lg inline-flex items-center gap-2 flex-wrap">
           <a href={`mailto:${profile.contactEmail}`} className="text-primary hover:underline">
             {profile.contactEmail}
           </a>
+          <CopyFieldButton value={profile.contactEmail} label="email address" />
         </p>
       )}
 

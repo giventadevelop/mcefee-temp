@@ -10,10 +10,12 @@ import {
   Play,
   Pause,
   Download,
-  Info
+  Info,
+  Share2,
 } from 'lucide-react';
 import type { GalleryAlbumDTO, EventMediaDTO } from '@/types';
 import { isYoutubeGalleryMedia, youtubeThumbnailUrl, youtubeVideoId, youtubeWatchUrl } from '@/lib/gallery/youtubeMedia';
+import { ShareButton } from '@/components/ShareButton';
 
 interface AlbumMediaSlideshowProps {
   album: GalleryAlbumDTO;
@@ -253,6 +255,19 @@ export function AlbumMediaSlideshow({ album, media, onClose, initialIndex = 0 }:
                   <Download className="w-4 h-4" />
                   <span>Download</span>
                 </a>
+              )}
+
+              {(isYoutube ? youtubeUrl : currentMedia.fileUrl) && (
+                <ShareButton
+                  url={(isYoutube ? youtubeUrl : currentMedia.fileUrl) || ''}
+                  title={currentMedia.title || album.title || 'Gallery photo'}
+                  text={currentMedia.title || album.title || 'Gallery photo'}
+                  className="flex items-center space-x-2 px-3 py-1 bg-white bg-opacity-20 rounded hover:bg-opacity-30 transition-colors text-white"
+                  label="Share"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share</span>
+                </ShareButton>
               )}
             </div>
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTenantSettings } from '@/components/TenantSettingsProvider';
+import { CopyFieldButton } from '@/components/CopyFieldButton';
 
 /** Inbox that receives every public contact submission. */
 const SALES_INBOX = 'sales@giventa.com';
@@ -146,15 +147,24 @@ export function PublicContactMessageForm() {
           </li>
           <li>
             <span>Address</span>
-            <strong>New Jersey, USA</strong>
+            <strong className="inline-flex items-center gap-2 flex-wrap">
+              New Jersey, USA
+              <CopyFieldButton value="New Jersey, USA" label="address" />
+            </strong>
           </li>
           <li>
             <span>Phone</span>
-            <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
+              <CopyFieldButton value={phone} label="phone number" />
+            </span>
           </li>
           <li>
             <span>Email</span>
-            <a href={`mailto:${publicEmail}`}>{publicEmail}</a>
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <a href={`mailto:${publicEmail}`}>{publicEmail}</a>
+              <CopyFieldButton value={publicEmail} label="email address" />
+            </span>
           </li>
         </ul>
       </div>
