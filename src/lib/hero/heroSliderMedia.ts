@@ -43,18 +43,34 @@ export async function fetchEventDetailsByIdForTenant(
   tenantId: string
 ): Promise<EventDetailsDTO | null> {
   try {
-    const params = new URLSearchParams({
-      'id.equals': String(eventId),
-      'tenantId.equals': tenantId,
-      size: '1',
-    });
-    const res = await fetch(`/api/proxy/event-details?${params.toString()}`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return normalizeEventDetailsList(data)[0] ?? null;
+    return await fetchEventDetailsByIdForTenantOrThrow(eventId, tenantId);
   } catch {
     return null;
   }
+}
+
+/**
+ * Same lookup as {@link fetchEventDetailsByIdForTenant}, but a network or server
+ * failure throws instead of looking like "event not found". The hero slider uses
+ * this so a backend that is restarting, or a laptop that just woke up, does not
+ * drop every event slide and leave a single image that never rotates.
+ */
+export async function fetchEventDetailsByIdForTenantOrThrow(
+  eventId: number,
+  tenantId: string
+): Promise<EventDetailsDTO | null> {
+  const params = new URLSearchParams({
+    'id.equals': String(eventId),
+    'tenantId.equals': tenantId,
+    size: '1',
+  });
+  const res = await fetch(`/api/proxy/event-details?${params.toString()}`, { cache: 'no-store' });
+  if (!res.ok) {
+    if (res.status === 404) return null;
+    throw new Error(`event-details ${eventId} returned ${res.status}`);
+  }
+  const data = await res.json();
+  return normalizeEventDetailsList(data)[0] ?? null;
 }
 
 /** Hero media is shown only if startDisplayingFromDate is null or <= today. */
@@ -193,7 +209,7 @@ async function resolveUpcomingEventIdsForHeroMedia(
   const upcomingIds = new Set<number>();
   await Promise.all(
     eventIds.map(async (eventId) => {
-      const event = await fetchEventDetailsByIdForTenant(eventId, tenantId);
+      const event = await fetchEventDetailsByIdForTenantOrThrow(eventId, tenantId);
       if (event && isUpcomingEventForHero(event)) {
         upcomingIds.add(eventId);
       }
@@ -210,6 +226,8 @@ const HERO_FETCH_PAGE_SIZE = HERO_SLIDER_CAP;
 /**
  * Load homepage hero candidates: hero-flagged media for upcoming events only,
  * sorted by displayOrder ascending. Excludes past events and standalone media.
+ * Throws when the media or event lookups fail, so callers can keep the slides
+ * they already show and retry, instead of treating an outage as "no events".
  */
 export async function fetchHomepageHeroMediaList(tenantId: string): Promise<HeroMediaRow[]> {
   const seenIds = new Set<number>();
@@ -230,13 +248,17 @@ export async function fetchHomepageHeroMediaList(tenantId: string): Promise<Hero
     `isHomePageHeroImage.equals=true`,
   ] as const;
 
-  for (const flag of queries) {
-    const res = await fetch(
-      `/api/proxy/event-medias?${flag}&size=${HERO_FETCH_PAGE_SIZE}&sort=displayOrder,asc`,
-      { cache: 'no-store' }
-    );
-    if (!res.ok) continue;
-    const data = await res.json();
+  const responses = await Promise.all(
+    queries.map(async (flag) => {
+      const res = await fetch(
+        `/api/proxy/event-medias?${flag}&size=${HERO_FETCH_PAGE_SIZE}&sort=displayOrder,asc`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) throw new Error(`event-medias (${flag}) returned ${res.status}`);
+      return res.json();
+    })
+  );
+  for (const data of responses) {
     append(normalizeEventMediasResponse(data) as HeroMediaRow[]);
   }
 

@@ -20,6 +20,7 @@ import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
 import { getHomepageCacheKey } from '@/lib/homepageCacheKeys';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
 import { ShareButton } from '@/components/ShareButton';
+import { attachListingImages } from '@/lib/events/listingImage';
 
 export type UpcomingEventsSectionVariant = 'default' | 'modernist';
 
@@ -584,6 +585,9 @@ const UpcomingEventsSection: React.FC<{
   const [fetchError, setFetchError] = useState(false);
   const [isUpcomingEvents, setIsUpcomingEvents] = useState(initialIsUpcoming);
   const [hasMoreEvents, setHasMoreEvents] = useState(false);
+  /** Latest cards on screen, so a reload whose image lookup fails keeps the image already shown. */
+  const eventsRef = useRef<EventWithMedia[]>(initialEvents);
+  eventsRef.current = events;
 
   // Defer upcoming events API call until page ready + 300ms
   // This section mounts after TenantSettings loads, adding natural delay on top
@@ -791,32 +795,16 @@ const UpcomingEventsSection: React.FC<{
 
           console.log(`[UpcomingEventsSection] Processed ${processedEvents.length} events (${recurringSeriesMap.size} recurring series, ${processedEvents.length - recurringSeriesMap.size} non-recurring), displaying ${limitedEvents.length} events`);
 
-          const eventsWithMedia = await Promise.all(
-            limitedEvents.map(async (event: EventDetailsDTO) => {
-              try {
-                // First try to find homepage hero image (tenant-scoped)
-                let mediaRes = await fetch(`/api/proxy/event-medias?tenantId.equals=${encodeURIComponent(tenantId)}&eventId.equals=${event.id}&isHomePageHeroImage.equals=true`, { cache: 'no-store' });
-                let mediaData = await mediaRes.json();
-
-                // If no homepage hero image found, try regular hero image
-                if (!mediaData || mediaData.length === 0) {
-                  mediaRes = await fetch(`/api/proxy/event-medias?tenantId.equals=${encodeURIComponent(tenantId)}&eventId.equals=${event.id}&isHeroImage.equals=true`, { cache: 'no-store' });
-                  mediaData = await mediaRes.json();
-                }
-
-                if (mediaData && mediaData.length > 0) {
-                  return { ...event, thumbnailUrl: mediaData[0].fileUrl };
-                }
-                return { ...event, thumbnailUrl: undefined };
-              } catch {
-                return { ...event, thumbnailUrl: undefined };
-              }
-            })
+          // Homepage hero image, else hero image. A failed lookup keeps the image the card
+          // already shows, and an incomplete result is not cached.
+          const { events: eventsWithMedia, complete: imagesComplete } = await attachListingImages(
+            limitedEvents,
+            { previous: eventsRef.current, tenantId }
           );
 
-          // Cache the upcoming events data
+          // Cache the upcoming events data (only when every image lookup answered)
           try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+            if (imagesComplete) sessionStorage.setItem(CACHE_KEY, JSON.stringify({
               data: eventsWithMedia,
               timestamp: Date.now(),
               isUpcoming: true,
@@ -931,32 +919,16 @@ const UpcomingEventsSection: React.FC<{
 
           console.log(`[UpcomingEventsSection] Processed ${processedPastEvents.length} past events (${recurringSeriesMap.size} recurring series, ${processedPastEvents.length - recurringSeriesMap.size} non-recurring), displaying ${limitedPastEvents.length} events`);
 
-          const eventsWithMedia = await Promise.all(
-            limitedPastEvents.map(async (event: EventDetailsDTO) => {
-              try {
-                // First try to find homepage hero image (tenant-scoped)
-                let mediaRes = await fetch(`/api/proxy/event-medias?tenantId.equals=${encodeURIComponent(tenantId)}&eventId.equals=${event.id}&isHomePageHeroImage.equals=true`, { cache: 'no-store' });
-                let mediaData = await mediaRes.json();
-
-                // If no homepage hero image found, try regular hero image
-                if (!mediaData || mediaData.length === 0) {
-                  mediaRes = await fetch(`/api/proxy/event-medias?tenantId.equals=${encodeURIComponent(tenantId)}&eventId.equals=${event.id}&isHeroImage.equals=true`, { cache: 'no-store' });
-                  mediaData = await mediaRes.json();
-                }
-
-                if (mediaData && mediaData.length > 0) {
-                  return { ...event, thumbnailUrl: mediaData[0].fileUrl };
-                }
-                return { ...event, thumbnailUrl: undefined };
-              } catch {
-                return { ...event, thumbnailUrl: undefined };
-              }
-            })
+          // Homepage hero image, else hero image. A failed lookup keeps the image the card
+          // already shows, and an incomplete result is not cached.
+          const { events: eventsWithMedia, complete: imagesComplete } = await attachListingImages(
+            limitedPastEvents,
+            { previous: eventsRef.current, tenantId }
           );
 
-          // Cache the past events data
+          // Cache the past events data (only when every image lookup answered)
           try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+            if (imagesComplete) sessionStorage.setItem(CACHE_KEY, JSON.stringify({
               data: eventsWithMedia,
               timestamp: Date.now(),
               isUpcoming: false,
@@ -971,8 +943,8 @@ const UpcomingEventsSection: React.FC<{
           setHasMoreEvents(moreThanSixPast);
         }
       } catch (err) {
-        if (silent) {
-          console.warn('[UpcomingEventsSection] Silent refresh failed; keeping current listings');
+        if (silent || eventsRef.current.length > 0) {
+          console.warn('[UpcomingEventsSection] Refresh failed; keeping current listings');
           return;
         }
         setFetchError(true);

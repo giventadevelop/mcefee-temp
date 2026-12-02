@@ -16,6 +16,7 @@ import EventCardResultsPanel from '@/components/competitions/EventCardResultsPan
 import PublicListSearchCombobox from '@/components/public/PublicListSearchCombobox';
 import { ShareButton } from '@/components/ShareButton';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
+import { attachListingImages } from '@/lib/events/listingImage';
 import {
   fetchPublicSearchPage,
   fetchPublicTypeahead,
@@ -54,6 +55,23 @@ function DescriptionDisplay({
   );
 }
 
+const EVENTS_BANNER_FALLBACK_IMAGE = "/images/default_placeholder_hero_image.jpeg";
+
+/** Banner image for the events page: the earliest upcoming event within 3 months that has an image. */
+function pickEventsBannerImage(list: EventWithMedia[]): string {
+  const currentDate = new Date();
+  const threeMonthsFromNow = new Date();
+  threeMonthsFromNow.setMonth(currentDate.getMonth() + 3);
+  const upcoming = list
+    .filter((e) => e.startDate && new Date(e.startDate) >= currentDate && e.thumbnailUrl)
+    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  const nextEvent = upcoming[0];
+  if (nextEvent?.thumbnailUrl && new Date(nextEvent.startDate) <= threeMonthsFromNow) {
+    return nextEvent.thumbnailUrl;
+  }
+  return EVENTS_BANNER_FALLBACK_IMAGE;
+}
+
 export default function EventsPageClient({
   initialEvents = [],
 }: {
@@ -67,7 +85,10 @@ export default function EventsPageClient({
   const [totalCount, setTotalCount] = useState(0);
   const [displayedCount, setDisplayedCount] = useState(0); // Actual count after filtering recurring events
   const [hasMoreEvents, setHasMoreEvents] = useState(false); // Track if there are more events available
-  const [heroImageUrl, setHeroImageUrl] = useState<string>("/images/default_placeholder_hero_image.jpeg");
+  const [heroImageUrl, setHeroImageUrl] = useState<string>(() => pickEventsBannerImage(initialEvents));
+  /** Latest cards on screen, so a reload whose image lookup fails keeps the image already shown. */
+  const eventsRef = useRef<EventWithMedia[]>(initialEvents);
+  eventsRef.current = events;
   const [fetchError, setFetchError] = useState(false);
   const [showPastEvents, setShowPastEvents] = useState(false);
   const [searchTitleDraft, setSearchTitleDraft] = useState("");
@@ -296,51 +317,20 @@ export default function EventsPageClient({
         const actualDisplayedCount = limitedProcessedEvents.length;
         setDisplayedCount(actualDisplayedCount);
 
-        // For each event, fetch its hero image (homepage hero or regular hero)
-        const eventsWithMedia = await Promise.all(
-          limitedProcessedEvents.map(async (event: EventDetailsDTO) => {
-            try {
-              // First try to find homepage hero image
-              let mediaRes = await fetch(`/api/proxy/event-medias?eventId.equals=${event.id}&isHomePageHeroImage.equals=true`, { cache: 'no-store' });
-              let mediaData = await mediaRes.json();
-
-              // If no homepage hero image found, try regular hero image
-              if (!mediaData || mediaData.length === 0) {
-                mediaRes = await fetch(`/api/proxy/event-medias?eventId.equals=${event.id}&isHeroImage.equals=true`, { cache: 'no-store' });
-                mediaData = await mediaRes.json();
-              }
-
-              if (mediaData && mediaData.length > 0) {
-                return { ...event, thumbnailUrl: mediaData[0].fileUrl };
-              }
-              return { ...event, thumbnailUrl: undefined };
-            } catch {
-              return { ...event, thumbnailUrl: undefined };
-            }
-          })
-        );
+        // Each card's image (homepage hero image, else hero image). A failed lookup keeps the
+        // image the card already shows instead of falling back to the placeholder.
+        const { events: eventsWithMedia } = await attachListingImages(limitedProcessedEvents, {
+          previous: eventsRef.current,
+        });
         setEvents(eventsWithMedia);
-
-        // Hero image logic: earliest upcoming event within 3 months
-        const currentDate = new Date();
-        const threeMonthsFromNow = new Date();
-        threeMonthsFromNow.setMonth(currentDate.getMonth() + 3);
-        const upcoming = eventsWithMedia
-          .filter(e => e.startDate && new Date(e.startDate) >= currentDate && e.thumbnailUrl)
-          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-        if (upcoming.length > 0) {
-          const nextEvent = upcoming[0];
-          const eventDate = nextEvent.startDate ? new Date(nextEvent.startDate) : null;
-          if (eventDate && eventDate <= threeMonthsFromNow && nextEvent.thumbnailUrl) {
-            setHeroImageUrl(nextEvent.thumbnailUrl);
-            return;
-          }
-        }
-        setHeroImageUrl("/images/default_placeholder_hero_image.jpeg");
+        setHeroImageUrl(pickEventsBannerImage(eventsWithMedia));
       } catch (err) {
-        setFetchError(true);
-        setEvents([]);
-        setHeroImageUrl("/images/default_placeholder_hero_image.jpeg");
+        // A background refresh that fails keeps the cards already on screen.
+        if (!silent) {
+          setFetchError(true);
+          setEvents([]);
+          setHeroImageUrl(EVENTS_BANNER_FALLBACK_IMAGE);
+        }
       } finally {
         setLoading(false);
       }

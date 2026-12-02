@@ -1,10 +1,8 @@
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { logServerFetchFailure } from '@/lib/logServerFetchFailure';
-import {
-  normalizeEventDetailsList,
-  normalizeEventMediasList,
-} from '@/lib/homepage/homepageApiNormalize';
+import { normalizeEventDetailsList } from '@/lib/homepage/homepageApiNormalize';
+import { listingMediaQuery, pickListingImageUrl } from '@/lib/events/listingImage';
 import { parseExecutiveCommitteeTeamMembersResponse } from '@/lib/parseExecutiveCommitteeTeamMembersResponse';
 import type { EventSponsorsDTO, EventWithMedia, ExecutiveCommitteeTeamMemberDTO } from '@/types';
 
@@ -25,12 +23,12 @@ function parseSponsorList(data: unknown): EventSponsorsDTO[] {
   return [];
 }
 
-async function fetchMediaFileUrl(query: string): Promise<string | undefined> {
+async function fetchMediaImageUrl(query: string): Promise<string | undefined> {
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/event-medias?${query}`, {
     cache: 'no-store',
   });
   if (!res.ok) return undefined;
-  return normalizeEventMediasList(await res.json())[0]?.fileUrl || undefined;
+  return pickListingImageUrl(await res.json());
 }
 
 /**
@@ -38,15 +36,17 @@ async function fetchMediaFileUrl(query: string): Promise<string | undefined> {
  * Done on the server so the first HTML shows the real poster instead of the default image.
  */
 async function withListingThumbnails(events: EventWithMedia[]): Promise<EventWithMedia[]> {
-  const tenant = encodeURIComponent(getTenantId());
+  const tenantId = getTenantId();
   return Promise.all(
     events.map(async (event) => {
       if (event.thumbnailUrl || event.id == null) return event;
       try {
-        const base = `tenantId.equals=${tenant}&eventId.equals=${event.id}`;
-        const thumbnailUrl =
-          (await fetchMediaFileUrl(`${base}&isHomePageHeroImage.equals=true`)) ??
-          (await fetchMediaFileUrl(`${base}&isHeroImage.equals=true`));
+        // Both lookups in parallel; the homepage hero image wins when present.
+        const [homepageHero, hero] = await Promise.all([
+          fetchMediaImageUrl(listingMediaQuery(event.id, 'isHomePageHeroImage', tenantId)),
+          fetchMediaImageUrl(listingMediaQuery(event.id, 'isHeroImage', tenantId)),
+        ]);
+        const thumbnailUrl = homepageHero ?? hero;
         return { ...event, thumbnailUrl };
       } catch {
         return event;
@@ -107,11 +107,14 @@ export async function fetchHomepageListingEventsServer(): Promise<HomepageListin
   }
 }
 
-/** First page of events that are still running or have not started. */
+/**
+ * First page of events that are still running or have not started, with each
+ * card's image, so the events page shows the real posters in the first HTML.
+ */
 export async function fetchEventsListPageServer(): Promise<EventWithMedia[]> {
   try {
     const tenantId = getTenantId();
-    return await fetchEventPage(
+    const events = await fetchEventPage(
       new URLSearchParams({
         'tenantId.equals': tenantId,
         sort: 'startDate,asc',
@@ -121,6 +124,7 @@ export async function fetchEventsListPageServer(): Promise<EventWithMedia[]> {
         'isActive.equals': 'true',
       })
     );
+    return await withListingThumbnails(events);
   } catch (error) {
     logServerFetchFailure('fetchEventsListPageServer', error);
     return [];

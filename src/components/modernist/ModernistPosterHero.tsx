@@ -10,7 +10,7 @@ import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
 import { getTenantId } from '@/lib/env';
 import { BUNDLED_EMERGENCY_HERO_IMAGE, resolveHeroImages } from '@/lib/hero/defaultHeroImages';
 import {
-  fetchEventDetailsByIdForTenant,
+  fetchEventDetailsByIdForTenantOrThrow,
   fetchHomepageHeroMediaList,
   getHeroMediaDurationMs,
   getHeroSliderImageUrl,
@@ -25,6 +25,14 @@ import type { EventDetailsDTO } from '@/types';
 const HERO_LOGO = '/images/logos/Mcefee/mcefee_logo_black_border_transparent.png';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CROSSFADE_MS = 420;
+/** Retry a failed first load after these delays (ms), then keep the last one. */
+const LOAD_RETRY_DELAYS_MS = [10_000, 30_000, 60_000, 120_000, 300_000];
+/** How often the watchdog checks that the slideshow is still advancing. */
+const WATCHDOG_INTERVAL_MS = 5_000;
+/** Grace period past a slide's duration before the watchdog forces the next slide. */
+const WATCHDOG_GRACE_MS = 4_000;
+/** Minimum gap between reloads triggered by a slide image that failed to load. */
+const IMAGE_ERROR_RELOAD_GAP_MS = 60_000;
 
 type HeroOverlaySlide = {
   url: string;
@@ -77,6 +85,18 @@ function writeCache(cacheKey: string, slides: HeroOverlaySlide[]) {
   }
 }
 
+function slidesMatch(left: HeroOverlaySlide[], right: HeroOverlaySlide[]): boolean {
+  if (left.length !== right.length) return false;
+  return left.every(
+    (slide, i) =>
+      slide.url === right[i].url &&
+      slide.eventId === right[i].eventId &&
+      slide.durationMs === right[i].durationMs &&
+      slide.overlayTitle === right[i].overlayTitle &&
+      slide.overlayDescription === right[i].overlayDescription
+  );
+}
+
 function preloadUrls(urls: string[], count = 2) {
   if (typeof window === 'undefined') return;
   urls
@@ -107,14 +127,6 @@ export default function ModernistPosterHero() {
   const [isPaused, setIsPaused] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [heroDataVersion, setHeroDataVersion] = useState(0);
-  useSilentListingRefresh(() => {
-    try {
-      sessionStorage.removeItem(cacheKey);
-    } catch {
-      /* ignore */
-    }
-    setHeroDataVersion((v) => v + 1);
-  });
   /** Event details keyed by id — used for Buy Tickets overlay (hero_section_image_rotation.mdc). */
   const [eventsById, setEventsById] = useState<Record<number, EventDetailsDTO>>({});
 
@@ -122,7 +134,15 @@ export default function ModernistPosterHero() {
   const indexRef = useRef(index);
   const isPausedRef = useRef(isPaused);
   const rotationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const crossfadeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Wall-clock time the current slide should hand over to the next one (null = not rotating). */
+  const nextRotationDueAtRef = useRef<number | null>(null);
+  /** True when the last load fell back to the default slide because the API failed. */
+  const loadFailedRef = useRef(false);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryAttemptRef = useRef(0);
+  const lastImageErrorReloadAtRef = useRef(0);
 
   useEffect(() => {
     slidesRef.current = slides;
@@ -137,6 +157,11 @@ export default function ModernistPosterHero() {
   const applySlides = useCallback(
     (next: HeroOverlaySlide[], markReady: boolean) => {
       const safe = next.length > 0 ? next : [DEFAULT_SLIDE];
+      if (crossfadeTimeoutRef.current) {
+        clearTimeout(crossfadeTimeoutRef.current);
+        crossfadeTimeoutRef.current = null;
+      }
+      setFadeIn(true);
       setSlides(safe);
       slidesRef.current = safe;
       setIndex(0);
@@ -177,12 +202,8 @@ export default function ModernistPosterHero() {
     return () => channel.close();
   }, [cacheKey, applySlides]);
 
-  useEffect(() => {
-    if (!heroFetchEnabled || tenantSettingsLoading) return;
-
-    let cancelled = false;
-
-    const load = async () => {
+  const loadHero = useCallback(
+    async (silent: boolean, signal?: AbortSignal) => {
       try {
         const eventUrls: string[] = [];
         const eventDurations: number[] = [];
@@ -207,7 +228,7 @@ export default function ModernistPosterHero() {
 
             let upcoming = eventById.get(eventId);
             if (upcoming === undefined) {
-              const event = await fetchEventDetailsByIdForTenant(eventId, tenantId);
+              const event = await fetchEventDetailsByIdForTenantOrThrow(eventId, tenantId);
               if (event) loadedEvents[eventId] = event;
               upcoming = !!(event && isUpcomingEventForHero(event));
               eventById.set(eventId, upcoming);
@@ -247,30 +268,75 @@ export default function ModernistPosterHero() {
           };
         });
 
-        if (!cancelled) {
-          setEventsById(loadedEvents);
+        if (signal?.aborted) return;
+
+        loadFailedRef.current = false;
+        retryAttemptRef.current = 0;
+        setEventsById(loadedEvents);
+        if (silent && slidesMatch(slidesRef.current, nextSlides)) {
+          // Same slides: keep the current position and timer, just refresh the cache.
+          writeCache(cacheKey, nextSlides.length > 0 ? nextSlides : [DEFAULT_SLIDE]);
+        } else {
           applySlides(nextSlides, true);
-          preloadUrls(nextSlides.map((s) => s.url));
         }
+        preloadUrls(nextSlides.map((s) => s.url));
       } catch (err) {
-        console.error('[ModernistPosterHero] Failed to load hero slides:', err);
-        if (!cancelled) applySlides([DEFAULT_SLIDE], true);
+        if (signal?.aborted) return;
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn(`[ModernistPosterHero] Failed to load hero slides: ${message}`);
+        // A failed load keeps a working slideshow already on screen (from the
+        // session cache or an earlier load). Only when there is nothing to rotate
+        // does it fall back to the default image, and then it retries with backoff
+        // until the API answers again (for example after a backend restart).
+        if (slidesRef.current.length > 1) return;
+        loadFailedRef.current = true;
+        if (!silent) applySlides([DEFAULT_SLIDE], true);
+        const delay =
+          LOAD_RETRY_DELAYS_MS[Math.min(retryAttemptRef.current, LOAD_RETRY_DELAYS_MS.length - 1)];
+        retryAttemptRef.current += 1;
+        if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = null;
+          void loadHero(true);
+        }, delay);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [applySlides, cacheKey, tenantSettings]
+  );
+
+  useEffect(() => {
+    if (!heroFetchEnabled || tenantSettingsLoading) return;
+
+    const controller = new AbortController();
+    void loadHero(false, controller.signal);
+    return () => {
+      controller.abort();
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
       }
     };
+  }, [heroFetchEnabled, tenantSettingsLoading, tenantSettings, heroDataVersion, loadHero]);
 
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [heroFetchEnabled, tenantSettingsLoading, tenantSettings, heroDataVersion, applySlides]);
+  // Background refresh every 30 minutes (and when the tab comes back after that long).
+  // Unlike a full reload it keeps the current slides when nothing changed or the API is down.
+  useSilentListingRefresh(
+    (signal) => loadHero(true, signal),
+    heroFetchEnabled && !tenantSettingsLoading
+  );
 
   const goToIndex = useCallback((nextIndex: number) => {
     const list = slidesRef.current;
     if (list.length < 2) return;
     const n = list.length;
     const target = ((nextIndex % n) + n) % n;
+    // Push the watchdog deadline out while the crossfade is in flight.
+    nextRotationDueAtRef.current = Date.now() + CROSSFADE_MS + WATCHDOG_GRACE_MS;
     setFadeIn(false);
-    window.setTimeout(() => {
+    if (crossfadeTimeoutRef.current) clearTimeout(crossfadeTimeoutRef.current);
+    crossfadeTimeoutRef.current = setTimeout(() => {
+      crossfadeTimeoutRef.current = null;
       setIndex(target);
       indexRef.current = target;
       setFadeIn(true);
@@ -298,7 +364,9 @@ export default function ModernistPosterHero() {
       if (rotationTimeoutRef.current) clearTimeout(rotationTimeoutRef.current);
       const current = slidesRef.current[indexRef.current];
       const ms = current?.durationMs ?? 8000;
+      nextRotationDueAtRef.current = Date.now() + ms;
       rotationTimeoutRef.current = setTimeout(() => {
+        rotationTimeoutRef.current = null;
         if (isPausedRef.current) return;
         goNext();
       }, ms);
@@ -306,6 +374,7 @@ export default function ModernistPosterHero() {
 
     schedule();
     return () => {
+      nextRotationDueAtRef.current = null;
       if (rotationTimeoutRef.current) {
         clearTimeout(rotationTimeoutRef.current);
         rotationTimeoutRef.current = null;
@@ -313,9 +382,74 @@ export default function ModernistPosterHero() {
     };
   }, [ready, slides, index, isPaused, goNext]);
 
+  /*
+   * Keep the slideshow moving after the browser suspends the page: sleep or
+   * hibernate, a long-idle background tab (Chrome freezes or throttles its
+   * timers), a back/forward cache restore, or a dev server restart. Timers can
+   * be dropped or fire late in those cases, so check the wall clock on a slow
+   * heartbeat and whenever the page becomes visible again, and advance if the
+   * current slide is overdue. A failed first load is retried at the same time.
+   */
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const check = (fromWake: boolean) => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+      if (fromWake && loadFailedRef.current && !retryTimeoutRef.current) {
+        void loadHero(true);
+      }
+
+      if (isPausedRef.current || slidesRef.current.length < 2) return;
+      const due = nextRotationDueAtRef.current;
+      if (due == null) return;
+      if (Date.now() < due + WATCHDOG_GRACE_MS) return;
+
+      // Overdue: the timer was lost or frozen. Move on and let the rotation effect reschedule.
+      nextRotationDueAtRef.current = null;
+      if (rotationTimeoutRef.current) {
+        clearTimeout(rotationTimeoutRef.current);
+        rotationTimeoutRef.current = null;
+      }
+      if (crossfadeTimeoutRef.current) {
+        // A crossfade never finished; finish it now.
+        clearTimeout(crossfadeTimeoutRef.current);
+        crossfadeTimeoutRef.current = null;
+        setFadeIn(true);
+      }
+      goNext();
+    };
+
+    const onWake = () => check(true);
+    const onPageShow = () => check(true);
+    const heartbeat = window.setInterval(() => check(false), WATCHDOG_INTERVAL_MS);
+
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('focus', onWake);
+    window.addEventListener('online', onWake);
+    return () => {
+      window.clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('focus', onWake);
+      window.removeEventListener('online', onWake);
+    };
+  }, [goNext, loadHero]);
+
+  /** A slide image failed (for example an expired signed URL): fetch fresh slides, at most once a minute. */
+  const handleSlideImageError = useCallback(() => {
+    const now = Date.now();
+    if (now - lastImageErrorReloadAtRef.current < IMAGE_ERROR_RELOAD_GAP_MS) return;
+    lastImageErrorReloadAtRef.current = now;
+    void loadHero(true);
+  }, [loadHero]);
+
   useEffect(() => {
     return () => {
       if (touchHideRef.current) clearTimeout(touchHideRef.current);
+      if (crossfadeTimeoutRef.current) clearTimeout(crossfadeTimeoutRef.current);
+      if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
     };
   }, []);
 
@@ -350,6 +484,7 @@ export default function ModernistPosterHero() {
           priority
           sizes="100vw"
           className={`mh-poster-hero-img${fadeIn ? ' is-visible' : ''}`}
+          onError={current.url === BUNDLED_EMERGENCY_HERO_IMAGE ? undefined : handleSlideImageError}
           /* Desktop cover is CSS default; mobile overrides to contain via modernist-homepage.css */
           style={{ objectFit: 'fill', objectPosition: 'center center' }}
         />
