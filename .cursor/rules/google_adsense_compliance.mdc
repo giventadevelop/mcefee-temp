@@ -63,7 +63,7 @@ Each domain is judged on its own published HTML. Another property's rejection do
 
 - **Public routes**
   - `src/middleware.ts` keeps `/`, `/ads.txt`, `/privacy(.*)`, `/terms(.*)`, `/about(.*)`, and `/contact(.*)` off the sign-in wall.
-  - The middleware matcher does not skip `.txt`, so Clerk runs on `/ads.txt`. The public matcher must include the literal `'/ads.txt'`. Without it, `auth.protect()` can send Google a sign-in page and the sites table stays **Not found**.
+  - The middleware matcher skips `.txt`, so Clerk never runs on `/ads.txt`. Keep the literal `'/ads.txt'` in the public matcher as a second guard. If either is lost, `auth.protect()` can send Google a sign-in page and the sites table stays **Not found**. `node scripts/check-ads-txt.mjs` (run in the Amplify build) fails the build when both are missing; add `--live https://DOMAIN` to check the published file.
   - A signed-out request must not be sent to sign-in. `auth.protect()` must not run for these paths. A crawler that lands on the sign-in page fails ownership and ads.txt.
 
 - **Cookie choice before ad units**
