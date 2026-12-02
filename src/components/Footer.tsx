@@ -87,14 +87,20 @@ const Footer = () => {
 
             {/* Column 1: Logo and Social Media */}
             <div className="footer-brand flex flex-col items-center text-center md:items-start md:text-left">
-              <Link href="/" className="inline-block mb-4 md:mb-6">
+              <Link
+                href="/"
+                className="footer-logo-link inline-flex mb-5 md:mb-6 rounded-none p-3 sm:p-4 shadow-sm ring-1 ring-[#dd2b0f]"
+                title="MCEFEE Home"
+                aria-label="MCEFEE Home"
+                style={{ backgroundColor: 'var(--mh-accent, #ec3013)' }}
+              >
                 <Image
                   src="/images/logos/Mcefee/mcefee_logo_black_border_transparent.png"
                   alt="MCEFEE"
-                  width={150}
-                  height={150}
+                  width={320}
+                  height={320}
                   priority
-                  className="h-14 w-auto md:h-12"
+                  className="footer-logo-img h-28 w-auto sm:h-32 md:h-36 lg:h-40"
                 />
               </Link>
 
