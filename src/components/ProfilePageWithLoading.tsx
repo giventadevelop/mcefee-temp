@@ -6,8 +6,6 @@ import ProfileForm from '@/components/ProfileForm';
 import ErrorDialog from '@/components/ErrorDialog';
 import { ProfileBootstrapper } from '@/components/ProfileBootstrapper';
 import Image from 'next/image';
-import { HomeSectionTitle } from '@/components/HomeSectionTitle';
-import subpageStyles from '@/components/SubpageHomeDesign.module.css';
 
 /**
  * Client-side profile page wrapper that shows loading state
@@ -113,42 +111,16 @@ export default function ProfilePageWithLoading({
     }
   };
 
-  const pageShellClass = homepageDesign
-    ? `${subpageStyles.subpageRoot} home-page-layout relative z-[1] min-h-screen w-full overflow-x-hidden`
-    : '';
-  const contentWrapClass = homepageDesign
-    ? 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'
-    : '';
-  const contentWrapStyle = homepageDesign ? { paddingTop: '120px', paddingBottom: '2rem' as const } : undefined;
-
-  const profileHeader = (
-    <div className={`mb-8 ${homepageDesign ? 'text-center' : ''}`}>
-      {homepageDesign ? (
-        <>
-          <HomeSectionTitle className="mb-4">Profile</HomeSectionTitle>
-          <p className={`${subpageStyles.pageDescription} text-lg max-w-3xl ${homepageDesign ? 'mx-auto' : ''}`}>
-            Manage your account information and preferences.
-          </p>
-        </>
-      ) : (
-        <>
-          <h1 className="text-3xl font-bold text-gray-900">Profile</h1>
-          <p className="text-gray-600 mt-2">Manage your account information and preferences.</p>
-        </>
-      )}
+  const profileHeader = homepageDesign ? null : (
+    <div className="mb-8">
+      <h1 className="text-3xl font-bold text-gray-900">Profile</h1>
+      <p className="text-gray-600 mt-2">Manage your account information and preferences.</p>
     </div>
   );
 
   const wrapHomepage = (children: ReactNode) =>
     homepageDesign ? (
-      <div className={pageShellClass}>
-        <div className={contentWrapClass} style={contentWrapStyle}>
-          {profileHeader}
-          <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8 max-w-4xl mx-auto">
-            {children}
-          </div>
-        </div>
-      </div>
+      <>{children}</>
     ) : (
       <div className="max-w-4xl mx-auto">
         {profileHeader}
@@ -168,7 +140,7 @@ export default function ProfilePageWithLoading({
           <div className="text-center mb-6">
             <p
               className={`text-2xl font-semibold animate-pulse ${
-                homepageDesign ? subpageStyles.loadingText : 'text-teal-600'
+                homepageDesign ? 'text-neutral-800' : 'text-teal-600'
               }`}
             >
               Please wait while your profile is being loaded..
@@ -190,19 +162,7 @@ export default function ProfilePageWithLoading({
       </div>
     );
 
-    if (homepageDesign) {
-      return (
-        <div className={pageShellClass}>
-          <div className={contentWrapClass} style={contentWrapStyle}>
-            {profileHeader}
-            <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8 max-w-4xl mx-auto">
-              {loadingBody}
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return loadingBody;
+    return wrapHomepage(loadingBody);
   }
 
   // Show error state - only show for non-500 errors

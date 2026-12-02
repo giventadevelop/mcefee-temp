@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import { fetchProfileAchievementsServer } from '@/lib/profileSiteServer';
 import { formatProfileDate } from '@/lib/profileSitePaths';
 
@@ -8,23 +8,19 @@ export default async function AchievementsListPage() {
   const items = await fetchProfileAchievementsServer();
 
   return (
-    <>
-      <SubpageHomeDesignBackground />
-      <main className="min-h-screen py-24 px-4 sm:px-6 lg:px-8 bg-background">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">
-            Achievements
-          </h1>
-          <p className="font-body text-muted-foreground mb-10 max-w-2xl">
-            Awards, honors, speaking, and education milestones.
-          </p>
+    <ModernistSubpage
+      kicker="Achievements"
+      title="Achievements"
+      lede="Awards, honors, speaking, and education milestones."
+    >
+      <div className="max-w-4xl">
 
           {items.length === 0 ? (
             <p className="font-body text-muted-foreground">No achievements listed yet.</p>
           ) : (
             <ul className="space-y-6">
               {items.map((a) => (
-                <li key={a.id ?? a.title} className="bg-card rounded-lg sacred-shadow p-6 border-l-4 border-primary">
+                <li key={a.id ?? a.title} className="rounded-lg border border-neutral-200 bg-white p-6 border-l-4 border-neutral-800">
                   <div className="flex flex-col sm:flex-row gap-4 justify-between items-start">
                     {a.imageUrl && (
                       <div className="relative w-full sm:w-28 h-28 flex-shrink-0 rounded-lg overflow-hidden bg-muted">
@@ -71,8 +67,7 @@ export default async function AchievementsListPage() {
               ← Back to home
             </Link>
           </p>
-        </div>
-      </main>
-    </>
+      </div>
+    </ModernistSubpage>
   );
 }

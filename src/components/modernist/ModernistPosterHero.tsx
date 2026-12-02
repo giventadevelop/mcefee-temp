@@ -351,7 +351,7 @@ export default function ModernistPosterHero() {
           sizes="100vw"
           className={`mh-poster-hero-img${fadeIn ? ' is-visible' : ''}`}
           /* Desktop cover is CSS default; mobile overrides to contain via modernist-homepage.css */
-          style={{ objectPosition: 'center top' }}
+          style={{ objectFit: 'fill', objectPosition: 'center center' }}
         />
       </figure>
       <div className="mh-poster-hero-scrim" aria-hidden />

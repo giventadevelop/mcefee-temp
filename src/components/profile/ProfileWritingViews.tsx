@@ -78,14 +78,20 @@ export function ProfileWritingCard({ writing }: { writing: ProfileWritingDTO }) 
   );
 }
 
-export function ProfileWritingDetailView({ writing }: { writing: ProfileWritingDTO }) {
+export function ProfileWritingDetailView({
+  writing,
+  hideTitle = false,
+}: {
+  writing: ProfileWritingDTO;
+  hideTitle?: boolean;
+}) {
   const dateLabel = formatProfileDate(writing.publishedAt);
   const isExternal = writing.writingType === 'EXTERNAL_LINK' && Boolean(writing.externalUrl?.trim());
 
   return (
     <article className="max-w-3xl mx-auto">
       {writing.featuredImageUrl && (
-        <div className="relative w-full h-56 sm:h-72 md:h-80 rounded-sacred overflow-hidden sacred-shadow-lg mb-8">
+        <div className="relative w-full h-56 sm:h-72 md:h-80 rounded-lg overflow-hidden mb-8">
           <Image
             src={writing.featuredImageUrl}
             alt=""
@@ -99,7 +105,9 @@ export function ProfileWritingDetailView({ writing }: { writing: ProfileWritingD
       {writing.publicationName && (
         <p className="font-caption text-sm uppercase tracking-widest text-primary mb-2">{writing.publicationName}</p>
       )}
-      <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">{writing.title}</h1>
+      {!hideTitle && (
+        <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">{writing.title}</h1>
+      )}
       {dateLabel && <p className="text-sm text-muted-foreground mb-6">{dateLabel}</p>}
       {writing.excerpt && (
         <p className="font-body text-lg text-muted-foreground mb-8 leading-relaxed border-l-4 border-primary pl-4">

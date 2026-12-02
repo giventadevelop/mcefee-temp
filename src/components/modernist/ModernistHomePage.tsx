@@ -337,15 +337,20 @@ function FeaturedEventsModernist({ items }: { items: FeaturedEventWithMedia[] })
                     <span className="mh-featured-meta-label">Venue</span>
                     <span className="mh-featured-meta-value inline-flex flex-wrap items-center justify-end gap-2">
                       <span>{event.location}</span>
-                      <CopyFieldButton value={event.location} label="address" />
-                      {event.id != null && (
-                        <ShareButton
-                          url={`/events/${event.id}`}
-                          title={event.title || 'Event'}
-                          text={event.title || 'Event'}
-                          className="footer-copy-btn"
+                      <span className="mh-event-card-loc-tools">
+                        <CopyFieldButton
+                          value={event.location}
+                          label="address"
+                          className="mh-event-icon-btn mh-event-icon-btn--copy"
                         />
-                      )}
+                        {event.id != null && (
+                          <ShareButton
+                            url={`/events/${event.id}`}
+                            title={event.title || 'Event'}
+                            text={event.title || 'Event'}
+                          />
+                        )}
+                      </span>
                     </span>
                   </div>
                 )}

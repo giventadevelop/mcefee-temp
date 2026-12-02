@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import { ProfileServiceCard } from '@/components/profile/ProfileServiceCard';
 import {
   fetchProfileServiceBySlugServer,
@@ -22,18 +22,19 @@ export default async function ServiceSlugPage({ params }: ServiceSlugPageProps) 
   }
 
   return (
-    <>
-      <SubpageHomeDesignBackground />
-      <main className="min-h-screen py-24 px-4 sm:px-6 lg:px-8 bg-background">
-        <div className="max-w-3xl mx-auto mb-8">
-          <Link href="/services" className="text-primary font-semibold hover:underline text-sm">
-            ← Back to services
-          </Link>
+    <ModernistSubpage
+      kicker="Services"
+      title={service.title}
+      lede="Service details."
+    >
+      <div className="max-w-3xl">
+        <Link href="/services" className="text-sm font-semibold hover:underline">
+          ← Back to services
+        </Link>
+        <div className="mt-8">
+          <ProfileServiceCard service={service} bookingUrl={profile?.bookingUrl} variant="detail" plain />
         </div>
-        <div className="max-w-3xl mx-auto">
-          <ProfileServiceCard service={service} bookingUrl={profile?.bookingUrl} variant="detail" />
-        </div>
-      </main>
-    </>
+      </div>
+    </ModernistSubpage>
   );
 }

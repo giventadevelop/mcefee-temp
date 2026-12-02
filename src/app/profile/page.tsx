@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import ProfilePageWithLoading from '@/components/ProfilePageWithLoading';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 
 export default async function ProfilePage() {
   const { userId } = await auth();
@@ -10,9 +10,12 @@ export default async function ProfilePage() {
   }
 
   return (
-    <>
-      <SubpageHomeDesignBackground bodyClass="profile-page-background" />
+    <ModernistSubpage
+      kicker="Account"
+      title="Profile"
+      lede="Manage your account information and preferences."
+    >
       <ProfilePageWithLoading initialUserId={userId} homepageDesign />
-    </>
+    </ModernistSubpage>
   );
 }

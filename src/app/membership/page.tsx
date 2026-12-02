@@ -5,7 +5,7 @@ import { fetchMembershipPlansServer } from './plans/ApiServerActions';
 import { fetchUserSubscriptionServer } from './manage/ApiServerActions';
 import { fetchUserProfileServer } from '@/app/profile/ApiServerActions';
 import { MembershipClient } from './MembershipClient';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import type { MembershipPlanDTO, MembershipSubscriptionDTO } from '@/types';
 
 export const metadata: Metadata = {
@@ -48,8 +48,11 @@ export default async function MembershipPage() {
   }
 
   return (
-    <>
-      <SubpageHomeDesignBackground bodyClass="membership-page-background" />
+    <ModernistSubpage
+      kicker="Membership"
+      title="Membership Plans"
+      lede="Join our community and unlock exclusive benefits, access to events, and more."
+    >
       <MembershipClient
         plans={plans}
         error={error}
@@ -58,7 +61,7 @@ export default async function MembershipPage() {
         hasUserProfile={hasUserProfile}
         homepageDesign
       />
-    </>
+    </ModernistSubpage>
   );
 }
 

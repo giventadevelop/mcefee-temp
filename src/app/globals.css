@@ -462,48 +462,37 @@ body.home-page-background:not(.modernist-home)
   font-weight: 600;
 }
 
-/* Hamburger Menu Animation */
+/* Standard three-bar hamburger. Equal bars, no boxed border. */
 .header-hamburger {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 5px;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.625rem;
+  padding: 0;
+  border-radius: 0;
   background: transparent;
-  border: 1.5px solid var(--header-border);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  transition: opacity 0.2s ease;
 }
 
 .header-hamburger:hover {
-  background: var(--header-hover-bg);
-  border-color: var(--header-accent-primary);
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.72;
 }
 
 .header-hamburger-line {
-  width: 1.125rem;
+  display: block;
+  width: 22px;
   height: 2px;
+  margin: 0;
   background: var(--header-text-secondary);
   border-radius: 1px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.header-hamburger-line:nth-child(1) {
-  width: 0.75rem;
-  margin-bottom: 4px;
-}
-
-.header-hamburger-line:nth-child(2) {
-  margin-bottom: 4px;
-}
-
-.header-hamburger-line:nth-child(3) {
-  width: 0.5rem;
-}
-
-.header-hamburger:hover .header-hamburger-line {
-  background: var(--header-accent-primary);
+  pointer-events: none;
+  transition: background-color 0.2s ease;
 }
 
 /* Search Button Styles */

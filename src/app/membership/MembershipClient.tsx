@@ -20,8 +20,6 @@ import { MembershipPaymentRequestButton } from '@/components/membership/Membersh
 import { createSubscriptionCheckoutSessionServer } from './subscribe/[planId]/ApiServerActions';
 import { cancelSubscriptionServer } from './manage/ApiServerActions';
 import type { MembershipPlanDTO, MembershipSubscriptionDTO } from '@/types';
-import { HomeSectionTitle } from '@/components/HomeSectionTitle';
-import subpageStyles from '@/components/SubpageHomeDesign.module.css';
 
 interface MembershipClientProps {
   plans: MembershipPlanDTO[];
@@ -220,51 +218,26 @@ export function MembershipClient({
       !userSubscription.cancelAtPeriodEnd;
   };
 
-  const membershipHeader = (
+  const membershipHeader = homepageDesign ? null : (
     <div className="text-center mb-12">
-      {homepageDesign ? (
-        <>
-          <HomeSectionTitle className="mb-4">Membership Plans</HomeSectionTitle>
-          <p className={`${subpageStyles.pageDescription} text-lg max-w-3xl mx-auto`}>
-            Join our community and unlock exclusive benefits, access to events, and more.
-          </p>
-        </>
-      ) : (
-        <>
-          <h1 className="text-4xl font-heading font-bold text-foreground mb-4">
-            Membership Plans
-          </h1>
-          <p className="text-lg font-body text-muted-foreground max-w-3xl mx-auto">
-            Join our community and unlock exclusive benefits, access to events, and more.
-          </p>
-        </>
-      )}
+      <h1 className="text-4xl font-heading font-bold text-foreground mb-4">
+        Membership Plans
+      </h1>
+      <p className="text-lg font-body text-muted-foreground max-w-3xl mx-auto">
+        Join our community and unlock exclusive benefits, access to events, and more.
+      </p>
     </div>
   );
 
   const wrapMembershipContent = (children: ReactNode) => {
-    if (!homepageDesign) {
-      return (
-        <div className="min-h-screen bg-background pt-20">
-          <div className="max-w-5xl mx-auto px-8 py-8">
-            {membershipHeader}
-            {children}
-          </div>
-        </div>
-      );
+    if (homepageDesign) {
+      return <>{children}</>;
     }
     return (
-      <div
-        className={`${subpageStyles.subpageRoot} home-page-layout relative z-[1] min-h-screen w-full overflow-x-hidden`}
-      >
-        <div
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-          style={{ paddingTop: '120px', paddingBottom: '2rem' }}
-        >
+      <div className="min-h-screen bg-background pt-20">
+        <div className="max-w-5xl mx-auto px-8 py-8">
           {membershipHeader}
-          <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8 max-w-5xl mx-auto">
-            {children}
-          </div>
+          {children}
         </div>
       </div>
     );

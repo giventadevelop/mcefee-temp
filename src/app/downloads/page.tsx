@@ -1,29 +1,25 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import { fetchDownloadableProfileMediaAssetsServer } from '@/lib/profileSiteServer';
 
 export default async function DownloadsListPage() {
   const assets = await fetchDownloadableProfileMediaAssetsServer();
 
   return (
-    <>
-      <SubpageHomeDesignBackground />
-      <main className="min-h-screen py-24 px-4 sm:px-6 lg:px-8 bg-background">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">
-            Downloads
-          </h1>
-          <p className="font-body text-muted-foreground mb-10 max-w-2xl">
-            Documents and media files available for download.
-          </p>
+    <ModernistSubpage
+      kicker="Downloads"
+      title="Downloads"
+      lede="Documents and media files available for download."
+    >
+      <div className="max-w-4xl">
 
           {assets.length === 0 ? (
             <p className="font-body text-muted-foreground">No downloads available yet.</p>
           ) : (
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {assets.map((asset) => (
-                <li key={asset.id ?? asset.fileUrl} className="bg-card rounded-lg sacred-shadow overflow-hidden flex flex-col">
+                <li key={asset.id ?? asset.fileUrl} className="rounded-lg border border-neutral-200 bg-white overflow-hidden flex flex-col">
                   {asset.coverImageUrl && (
                     <div className="relative w-full h-40">
                       <Image
@@ -72,8 +68,7 @@ export default async function DownloadsListPage() {
               ))}
             </ul>
           )}
-        </div>
-      </main>
-    </>
+      </div>
+    </ModernistSubpage>
   );
 }

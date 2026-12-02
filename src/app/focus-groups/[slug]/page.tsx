@@ -4,9 +4,7 @@ import type { Metadata } from 'next';
 import { auth } from '@clerk/nextjs/server';
 import { getAppUrl, getAppUrlFromRequestHeaders } from '@/lib/env';
 import { fetchUserProfileServer } from '@/app/profile/ApiServerActions';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
-import { HomeSectionTitle } from '@/components/HomeSectionTitle';
-import subpageStyles from '@/components/SubpageHomeDesign.module.css';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import { parseFocusGroupDescription } from '@/lib/focusGroupExtras';
 import FocusGroupJoinLeave from './FocusGroupJoinLeave';
 import FocusGroupGuestInterestForm from './FocusGroupGuestInterestForm';
@@ -202,50 +200,27 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
   }
 
   return (
-    <>
-      <SubpageHomeDesignBackground bodyClass="focus-groups-page-background" />
+    <ModernistSubpage
+      kicker="Focus groups"
+      title={groupName}
+      lede="A community focus group."
+      ariaLabel={groupName}
+    >
+        {coverUrl ? (
+          <figure className="relative mb-8 h-56 w-full max-w-3xl overflow-hidden rounded-lg">
+            <Image
+              src={coverUrl}
+              alt={`${groupName} cover`}
+              fill
+              className="object-cover"
+              sizes="(min-width: 768px) 48rem, 100vw"
+              priority
+            />
+          </figure>
+        ) : null}
 
-      <div
-        className={`${subpageStyles.subpageRoot} home-page-layout relative z-[1] min-h-screen w-full overflow-x-hidden`}
-      >
-        <section className="mh-event-detail-hero" aria-label={`${groupName} cover`}>
-          {coverUrl ? (
-            <>
-              <div className="mh-event-detail-hero-bg" aria-hidden>
-                <Image
-                  src={coverUrl}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  style={{ filter: 'blur(28px) brightness(0.85)', transform: 'scale(1.08)' }}
-                  priority
-                  sizes="100vw"
-                />
-              </div>
-              <div className="mh-event-detail-hero-scrim" aria-hidden />
-              <figure className="mh-event-detail-hero-figure">
-                <Image
-                  src={coverUrl}
-                  alt={`${groupName} cover`}
-                  width={1600}
-                  height={960}
-                  className="mh-event-detail-hero-img"
-                  sizes="100vw"
-                  priority
-                />
-              </figure>
-            </>
-          ) : (
-            <div className="flex w-full items-center justify-center aspect-[5/3] max-h-[420px] bg-black/40">
-              <span className={`${subpageStyles.emptyStateText} text-sm`}>No cover image</span>
-            </div>
-          )}
-        </section>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-          <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8 mb-8 sm:mb-12">
+          <div className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8 mb-8 sm:mb-12">
             <div className="text-center sm:text-left mb-4 sm:mb-6">
-              <HomeSectionTitle text={groupName} className="mb-3 !text-3xl md:!text-4xl" />
               <p className="text-sm text-gray-500 mb-3">
                 {memberCount === 1 ? '1 member' : `${memberCount} members`}
               </p>
@@ -275,8 +250,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
 
           {extras.announcements?.trim() && (
             <section className="mb-8 sm:mb-12" aria-label="Announcements">
-              <HomeSectionTitle text="Announcements" className="mb-4 sm:mb-6" />
-              <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8">
+              <h2 className="mb-4 text-xl font-semibold sm:mb-6">Announcements</h2>
+              <div className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
                 <p className="text-base leading-relaxed text-gray-700 whitespace-pre-wrap">
                   {extras.announcements}
                 </p>
@@ -286,8 +261,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
 
           {extras.meetingSchedule?.trim() && (
             <section className="mb-8 sm:mb-12" aria-label="Meeting schedule">
-              <HomeSectionTitle text="Meeting Schedule" className="mb-4 sm:mb-6" />
-              <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8">
+              <h2 className="mb-4 text-xl font-semibold sm:mb-6">Meeting Schedule</h2>
+              <div className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
                 <p className="text-base leading-relaxed text-gray-700 whitespace-pre-wrap">
                   {extras.meetingSchedule}
                 </p>
@@ -296,8 +271,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
           )}
 
           <section className="mb-8 sm:mb-12" aria-label="Contact organisers">
-            <HomeSectionTitle text="Contact Organisers" className="mb-4 sm:mb-6" />
-            <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8">
+            <h2 className="mb-4 text-xl font-semibold sm:mb-6">Contact Organisers</h2>
+            <div className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
               {committeeWithProfiles.length > 0 ? (
                 <ul className="space-y-3" role="list">
                   {committeeWithProfiles.map(
@@ -339,7 +314,7 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
           </section>
 
           <section className="mb-8 sm:mb-12" aria-label="Upcoming Events">
-            <HomeSectionTitle text="Upcoming Events" className="mb-4 sm:mb-6" />
+            <h2 className="mb-4 text-xl font-semibold sm:mb-6">Upcoming Events</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
               {events.map(
                 (e: {
@@ -354,7 +329,7 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
                     <Link
                       key={e.id}
                       href={`/events/${e.id}`}
-                      className="homepage-glass-card services-glass-card-face group flex h-full flex-col rounded-2xl p-5 transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                      className="group flex h-full flex-col rounded-lg border border-neutral-200 bg-white p-5"
                       title={e.title}
                       aria-label={e.title ? `View event ${e.title}` : 'View event'}
                     >
@@ -371,7 +346,7 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
                   ) : null,
               )}
               {events.length === 0 && (
-                <div className="col-span-full homepage-glass-card services-glass-card-face rounded-2xl p-10 text-center">
+                <div className="col-span-full rounded-lg border border-neutral-200 bg-white p-10 text-center">
                   <p className="text-sm text-gray-600">
                     No upcoming events linked to this focus group yet.
                   </p>
@@ -381,8 +356,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
           </section>
 
           <section className="mb-8 sm:mb-12" aria-label="Members">
-            <HomeSectionTitle text="Members" className="mb-4 sm:mb-6" />
-            <div className="homepage-glass-card services-glass-card-face rounded-2xl p-6 sm:p-8">
+            <h2 className="mb-4 text-xl font-semibold sm:mb-6">Members</h2>
+            <div className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
               <p className="text-sm text-gray-600 mb-4">
                 {memberCount === 1 ? '1 public member' : `${memberCount} public members`}
                 {!showMemberGallery && memberCount > 0 && (
@@ -428,16 +403,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
           </section>
 
           <section className="mb-8 sm:mb-12" aria-label="Gallery">
-            <HomeSectionTitle text="Gallery" className="mb-4 sm:mb-6" />
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-background via-muted to-background border border-border/30 sacred-shadow-lg">
-              <div
-                className="absolute inset-0 pointer-events-none opacity-40"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(circle at top left, rgba(139, 125, 107, 0.08), transparent 55%)',
-                }}
-              />
-              <div className="relative px-6 py-10 sm:px-10 lg:px-14">
+            <h2 className="mb-4 text-xl font-semibold sm:mb-6">Gallery</h2>
+            <div>
                 {galleryItems.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {galleryItems.map((item, idx) => (
@@ -482,11 +449,8 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
                     </p>
                   </div>
                 )}
-              </div>
             </div>
           </section>
-        </div>
-      </div>
-    </>
+    </ModernistSubpage>
   );
 }

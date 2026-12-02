@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import { fetchPublishedProfileWritingsServer } from '@/lib/profileSiteServer';
 import { getProfileWritingDetailPath, formatProfileDate } from '@/lib/profileSitePaths';
 
@@ -9,14 +9,12 @@ export default async function NewsListPage() {
   const articles = writings.filter((w) => w.writingType !== 'EXTERNAL_LINK');
 
   return (
-    <>
-      <SubpageHomeDesignBackground />
-      <main className="min-h-screen py-24 px-4 sm:px-6 lg:px-8 bg-background">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">News</h1>
-          <p className="font-body text-muted-foreground mb-10 max-w-2xl">
-            Published writings and perspectives for this site.
-          </p>
+    <ModernistSubpage
+      kicker="News"
+      title="News"
+      lede="Published writings and perspectives for this site."
+    >
+      <div className="max-w-4xl">
 
           {articles.length === 0 ? (
             <p className="font-body text-muted-foreground">No published articles yet.</p>
@@ -28,7 +26,7 @@ export default async function NewsListPage() {
                 return (
                   <li
                     key={writing.id ?? writing.slug}
-                    className="bg-card rounded-lg sacred-shadow p-5 flex flex-col sm:flex-row gap-5"
+                    className="rounded-lg border border-neutral-200 bg-white p-5 flex flex-col sm:flex-row gap-5"
                   >
                     {writing.featuredImageUrl && (
                       <div className="relative w-full sm:w-40 h-32 flex-shrink-0 rounded-sacred overflow-hidden">
@@ -72,8 +70,7 @@ export default async function NewsListPage() {
               })}
             </ul>
           )}
-        </div>
-      </main>
-    </>
+      </div>
+    </ModernistSubpage>
   );
 }

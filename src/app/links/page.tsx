@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import SubpageHomeDesignBackground from '@/components/SubpageHomeDesignBackground';
+import ModernistSubpage from '@/components/modernist/ModernistSubpage';
 import {
   fetchPublishedPublicProfileForPagesServer,
   fetchPublishedProfileWritingsServer,
@@ -58,14 +58,12 @@ export default async function LinksListPage() {
   const groups = Array.from(new Set(allLinks.map((l) => l.group)));
 
   return (
-    <>
-      <SubpageHomeDesignBackground />
-      <main className="min-h-screen py-24 px-4 sm:px-6 lg:px-8 bg-background">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="font-heading text-3xl md:text-4xl font-semibold text-foreground mb-3">Links</h1>
-          <p className="font-body text-muted-foreground mb-10 max-w-2xl">
-            Social profiles, external articles, and affiliated organizations.
-          </p>
+    <ModernistSubpage
+      kicker="Links"
+      title="Links"
+      lede="Social profiles, external articles, and affiliated organizations."
+    >
+      <div className="max-w-3xl">
 
           {allLinks.length === 0 ? (
             <p className="font-body text-muted-foreground">No links available yet.</p>
@@ -83,7 +81,7 @@ export default async function LinksListPage() {
                             href={link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-4 bg-card rounded-lg sacred-shadow px-5 py-4 hover:bg-muted/50 reverent-transition"
+                            className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-5 py-4 hover:bg-neutral-50"
                           >
                             <span className="font-body font-medium text-foreground">{link.label}</span>
                             <span className="text-primary text-sm font-semibold flex-shrink-0">Open →</span>
@@ -103,8 +101,7 @@ export default async function LinksListPage() {
             </Link>
             .
           </p>
-        </div>
-      </main>
-    </>
+      </div>
+    </ModernistSubpage>
   );
 }

@@ -11,10 +11,13 @@ export function ProfileServiceCard({
   service,
   bookingUrl,
   variant = 'card',
+  plain = false,
 }: {
   service: ProfileServiceDTO;
   bookingUrl?: string | null;
   variant?: 'card' | 'detail';
+  /** Flat border on the events-page shell. Homepage profile sections keep the older card. */
+  plain?: boolean;
 }) {
   const category = service.category
     ? PROFILE_SERVICE_CATEGORY_LABELS[service.category]
@@ -30,7 +33,13 @@ export function ProfileServiceCard({
   const isDetail = variant === 'detail';
 
   return (
-    <article className="bg-card rounded-lg sacred-shadow overflow-hidden flex flex-col">
+    <article
+      className={
+        plain
+          ? 'rounded-lg border border-neutral-200 bg-white overflow-hidden flex flex-col'
+          : 'bg-card rounded-lg sacred-shadow overflow-hidden flex flex-col'
+      }
+    >
       {service.coverImageUrl && (
         <div className={`relative w-full ${isDetail ? 'h-56' : 'h-40'} bg-muted`}>
           <Image src={service.coverImageUrl} alt="" fill className="object-cover" unoptimized />
