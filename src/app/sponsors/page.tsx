@@ -12,6 +12,7 @@ import {
 } from '@/lib/publicTypeaheadSearch';
 import SponsorsCatalogSearch from '@/components/sponsors/SponsorsCatalogSearch';
 import { SponsorContactSocialIconRow } from '@/components/sponsors/SponsorCard';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 const PAGE_SIZE = 20;
 
@@ -160,7 +161,7 @@ export default function SponsorsPage() {
       <section className="mh-events-hero" aria-label="Sponsors">
         <figure className="mh-events-hero-media mh-grayscale">
           <Image
-            src="/images/default_placeholder_hero_image.jpeg"
+            src={PUBLIC_RIBBON_IMAGE}
             alt=""
             fill
             priority

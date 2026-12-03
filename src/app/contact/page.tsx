@@ -8,6 +8,7 @@ import {
 import { ProfileContactPageClient } from '@/components/profile/ProfileContactPageClient';
 import { PublicContactMessageForm } from '@/components/contact/PublicContactMessageForm';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ function ContactHero() {
     <section className="mh-events-hero" aria-label="Contact">
       <figure className="mh-events-hero-media mh-grayscale">
         <Image
-          src="/images/default_placeholder_hero_image.jpeg"
+          src={PUBLIC_RIBBON_IMAGE}
           alt=""
           fill
           priority

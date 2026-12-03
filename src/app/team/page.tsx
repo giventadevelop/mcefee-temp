@@ -7,6 +7,7 @@ import { parseExecutiveCommitteeTeamMembersResponse } from '@/lib/parseExecutive
 import Modal from '@/components/ui/Modal';
 import { getHomepageCacheKey } from '@/lib/homepageCacheKeys';
 import TeamPageBackground from './TeamPageBackground';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 /** Max characters to show in card before "Read more". Longer bios open in popup. */
 const BIO_TRUNCATE_LENGTH = 120;
@@ -124,7 +125,7 @@ export default function TeamPage() {
         <section className="mh-events-hero" aria-label="Team">
           <figure className="mh-events-hero-media mh-grayscale">
             <Image
-              src="/images/default_placeholder_hero_image.jpeg"
+              src={PUBLIC_RIBBON_IMAGE}
               alt=""
               fill
               priority

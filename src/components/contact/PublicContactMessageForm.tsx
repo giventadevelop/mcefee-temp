@@ -1,6 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle2,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+} from 'lucide-react';
 import { useTenantSettings } from '@/components/TenantSettingsProvider';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
 
@@ -142,25 +152,37 @@ export function PublicContactMessageForm() {
         </p>
         <ul className="mh-contact-facts">
           <li>
-            <span>Organization</span>
+            <span className="mh-contact-fact-label">
+              <Building2 aria-hidden="true" />
+              Organization
+            </span>
             <strong>Malayali Cultural Exchange Foundation for Education and Events</strong>
           </li>
           <li>
-            <span>Address</span>
+            <span className="mh-contact-fact-label">
+              <MapPin aria-hidden="true" />
+              Address
+            </span>
             <strong className="inline-flex items-center gap-2 flex-wrap">
               New Jersey, USA
               <CopyFieldButton value="New Jersey, USA" label="address" />
             </strong>
           </li>
           <li>
-            <span>Phone</span>
+            <span className="mh-contact-fact-label">
+              <Phone aria-hidden="true" />
+              Phone
+            </span>
             <span className="inline-flex items-center gap-2 flex-wrap">
               <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
               <CopyFieldButton value={phone} label="phone number" />
             </span>
           </li>
           <li>
-            <span>Email</span>
+            <span className="mh-contact-fact-label">
+              <Mail aria-hidden="true" />
+              Email
+            </span>
             <span className="inline-flex items-center gap-2 flex-wrap">
               <a href={`mailto:${publicEmail}`}>{publicEmail}</a>
               <CopyFieldButton value={publicEmail} label="email address" />
@@ -186,24 +208,30 @@ export function PublicContactMessageForm() {
           </label>
           <label>
             Email *
-            <input
-              type="email"
-              name="email_address"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+            <span className="mh-contact-input-icon">
+              <Mail aria-hidden="true" />
+              <input
+                type="email"
+                name="email_address"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </span>
           </label>
           <label className="mh-contact-span">
             Phone
-            <input
-              type="tel"
-              name="phone_number"
-              autoComplete="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-            />
+            <span className="mh-contact-input-icon">
+              <Phone aria-hidden="true" />
+              <input
+                type="tel"
+                name="phone_number"
+                autoComplete="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+              />
+            </span>
           </label>
           <label className="mh-contact-span">
             Message *
@@ -225,14 +253,29 @@ export function PublicContactMessageForm() {
           <span>I agree that my submitted data is being collected and stored.</span>
         </label>
         {submitMessage ? (
-          <p
+          <div
             className={`mh-contact-status ${submitStatus === 'success' ? 'mh-contact-status--ok' : 'mh-contact-status--err'}`}
-            role="status"
+            role={submitStatus === 'success' ? 'status' : 'alert'}
           >
-            {submitMessage}
-          </p>
+            {submitStatus === 'success' ? (
+              <CheckCircle2 className="mh-contact-status-icon" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="mh-contact-status-icon" aria-hidden="true" />
+            )}
+            <div>
+              <strong className="mh-contact-status-title">
+                {submitStatus === 'success' ? 'Message sent' : 'Please check the form'}
+              </strong>
+              <p>{submitMessage}</p>
+            </div>
+          </div>
         ) : null}
         <button type="submit" className="mh-btn mh-btn-primary" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <Loader2 className="mh-contact-spin" aria-hidden="true" />
+          ) : (
+            <Send aria-hidden="true" />
+          )}
           {isSubmitting ? 'Sending…' : 'Send your message'}
         </button>
       </form>

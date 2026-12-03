@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { PollList } from '@/components/polls/PollList';
 import { fetchUserProfileServer } from '@/app/profile/ApiServerActions';
 import PollsPageBackground from './PollsPageBackground';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 export default async function PollsPage() {
   // CRITICAL: Next.js 15+ requires headers() to be awaited before calling auth()
@@ -27,7 +28,7 @@ export default async function PollsPage() {
         <section className="mh-events-hero" aria-label="Polls">
           <figure className="mh-events-hero-media mh-grayscale">
             <Image
-              src="/images/default_placeholder_hero_image.jpeg"
+              src={PUBLIC_RIBBON_IMAGE}
               alt=""
               fill
               priority

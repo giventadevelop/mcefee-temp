@@ -9,6 +9,7 @@ import { Camera, Video, Eye } from 'lucide-react';
 import styles from '../../events/[id]/GalleryThumbnails.module.css';
 import { EventMediaSlideshow } from '@/app/gallery/components/EventMediaSlideshow';
 import { SponsorContactSocialIconRow } from '@/components/sponsors/SponsorCard';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 const getMediaTypeIcon = (mediaType: string) => {
   if (mediaType.startsWith('video/')) {
@@ -150,7 +151,7 @@ export default function SponsorDetailsPage() {
       <section className="mh-events-hero" aria-label="Sponsor">
         <figure className="mh-events-hero-media mh-grayscale">
           <Image
-            src="/images/default_placeholder_hero_image.jpeg"
+            src={PUBLIC_RIBBON_IMAGE}
             alt=""
             fill
             priority

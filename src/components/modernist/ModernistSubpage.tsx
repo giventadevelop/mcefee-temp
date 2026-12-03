@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 type ModernistSubpageProps = {
   title: string;
@@ -22,7 +23,7 @@ export default function ModernistSubpage({
       <section className="mh-events-hero" aria-label={ariaLabel || title}>
         <figure className="mh-events-hero-media mh-grayscale">
           <Image
-            src="/images/default_placeholder_hero_image.jpeg"
+            src={PUBLIC_RIBBON_IMAGE}
             alt=""
             fill
             priority

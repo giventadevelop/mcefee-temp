@@ -14,7 +14,7 @@ The JSON and HTML files already in this folder (`mosc`, `syro_malabar`, `mosc_Te
 | Homepage | `src/components/modernist/ModernistHomePage.tsx` |
 | Events page | `src/app/events/EventsPageClient.tsx` |
 | Shared inner-page shell | `src/components/modernist/ModernistSubpage.tsx` |
-| Ribbon image | `/images/default_placeholder_hero_image.jpeg` |
+| Ribbon image | `/images/modernist/mcefee/public_ribbon.jpg` via `PUBLIC_RIBBON_IMAGE` in `src/lib/publicRibbonImage.ts` (no logo in the art) |
 
 Selectors are prefixed `body.modernist-home` so admin and leftover routes stay untouched. New public UI should add `mh-` classes. It should not introduce a second palette.
 
@@ -124,7 +124,7 @@ The homepage is a poster, then stacked sections. It does not use the events ribb
 <main class="mh-events-page modernist-home">
   <section class="mh-events-hero" aria-label="Events">
     <figure class="mh-events-hero-media mh-grayscale">
-      <!-- /images/default_placeholder_hero_image.jpeg, object-fit: cover -->
+      <!-- /images/modernist/mcefee/public_ribbon.jpg (PUBLIC_RIBBON_IMAGE), object-fit: cover -->
     </figure>
     <div class="mh-events-hero-scrim" aria-hidden="true"></div>
     <div class="mh-events-hero-content">

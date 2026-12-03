@@ -23,6 +23,7 @@ import {
   parseProxyList,
   PUBLIC_EVENT_SEARCH_FIELDS,
 } from '@/lib/publicTypeaheadSearch';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 const EVENTS_PAGE_SIZE = 20; // Minimum events to display per page
 const BACKEND_FETCH_SIZE = 50; // Fetch more from backend to account for recurring event filtering
@@ -55,23 +56,6 @@ function DescriptionDisplay({
   );
 }
 
-const EVENTS_BANNER_FALLBACK_IMAGE = "/images/default_placeholder_hero_image.jpeg";
-
-/** Banner image for the events page: the earliest upcoming event within 3 months that has an image. */
-function pickEventsBannerImage(list: EventWithMedia[]): string {
-  const currentDate = new Date();
-  const threeMonthsFromNow = new Date();
-  threeMonthsFromNow.setMonth(currentDate.getMonth() + 3);
-  const upcoming = list
-    .filter((e) => e.startDate && new Date(e.startDate) >= currentDate && e.thumbnailUrl)
-    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-  const nextEvent = upcoming[0];
-  if (nextEvent?.thumbnailUrl && new Date(nextEvent.startDate) <= threeMonthsFromNow) {
-    return nextEvent.thumbnailUrl;
-  }
-  return EVENTS_BANNER_FALLBACK_IMAGE;
-}
-
 export default function EventsPageClient({
   initialEvents = [],
 }: {
@@ -85,7 +69,6 @@ export default function EventsPageClient({
   const [totalCount, setTotalCount] = useState(0);
   const [displayedCount, setDisplayedCount] = useState(0); // Actual count after filtering recurring events
   const [hasMoreEvents, setHasMoreEvents] = useState(false); // Track if there are more events available
-  const [heroImageUrl, setHeroImageUrl] = useState<string>(() => pickEventsBannerImage(initialEvents));
   /** Latest cards on screen, so a reload whose image lookup fails keeps the image already shown. */
   const eventsRef = useRef<EventWithMedia[]>(initialEvents);
   eventsRef.current = events;
@@ -323,13 +306,11 @@ export default function EventsPageClient({
           previous: eventsRef.current,
         });
         setEvents(eventsWithMedia);
-        setHeroImageUrl(pickEventsBannerImage(eventsWithMedia));
       } catch (err) {
         // A background refresh that fails keeps the cards already on screen.
         if (!silent) {
           setFetchError(true);
           setEvents([]);
-          setHeroImageUrl(EVENTS_BANNER_FALLBACK_IMAGE);
         }
       } finally {
         setLoading(false);
@@ -425,7 +406,7 @@ export default function EventsPageClient({
     <main className="mh-events-page modernist-home">
       <section className="mh-events-hero" aria-label="Events">
         <figure className="mh-events-hero-media mh-grayscale">
-          <Image src={heroImageUrl} alt="" fill priority sizes="100vw" style={{ objectFit: 'cover' }} />
+          <Image src={PUBLIC_RIBBON_IMAGE} alt="" fill priority sizes="100vw" style={{ objectFit: 'cover' }} />
         </figure>
         <div className="mh-events-hero-scrim" aria-hidden="true" />
         <div className="mh-events-hero-content">

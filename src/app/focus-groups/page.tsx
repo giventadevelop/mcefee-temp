@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { getAppUrlFromRequestHeaders } from '@/lib/env';
 import FocusGroupsGridWithSearch from './FocusGroupsGridWithSearch';
 import FocusGroupsPageBackground from './FocusGroupsPageBackground';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 async function fetchEventsForGroup(baseUrl: string, groupId: number) {
   try {
@@ -55,7 +56,7 @@ export default async function FocusGroupsPage() {
         <section className="mh-events-hero" aria-label="Focus Groups">
           <figure className="mh-events-hero-media mh-grayscale">
             <Image
-              src="/images/default_placeholder_hero_image.jpeg"
+              src={PUBLIC_RIBBON_IMAGE}
               alt=""
               fill
               priority

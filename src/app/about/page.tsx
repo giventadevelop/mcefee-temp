@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import {
   fetchPublishedPublicProfileForPagesServer,
 } from '@/lib/profileSiteServer';
+import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ export default async function ProfileAboutPage() {
         <section className="mh-events-hero" aria-label="About">
           <figure className="mh-events-hero-media mh-grayscale">
             <Image
-              src="/images/default_placeholder_hero_image.jpeg"
+              src={PUBLIC_RIBBON_IMAGE}
               alt=""
               fill
               priority

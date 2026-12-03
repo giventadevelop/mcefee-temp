@@ -2540,32 +2540,128 @@ body.modernist-home .mh-contact-consent {
   color: var(--mh-neutral-800);
 }
 
-body.modernist-home .mh-contact-consent input {
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
+body.modernist-home .mh-contact-form .mh-contact-consent input {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  margin: 0;
+  padding: 0;
   flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 0;
   accent-color: var(--mh-accent);
 }
 
+body.modernist-home .mh-contact-consent {
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Icon beside each contact detail label */
+body.modernist-home .mh-contact-facts .mh-contact-fact-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.modernist-home .mh-contact-fact-label svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--mh-accent);
+}
+
+/* Leading icon inside an input (email, phone) */
+body.modernist-home .mh-contact-input-icon {
+  position: relative;
+  display: block;
+}
+
+body.modernist-home .mh-contact-input-icon svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: var(--mh-neutral-700);
+  pointer-events: none;
+}
+
+body.modernist-home .mh-contact-form .mh-contact-input-icon input {
+  padding-left: 46px;
+}
+
+body.modernist-home .mh-contact-input-icon:focus-within svg {
+  color: var(--mh-accent);
+}
+
+/* Submit result banner: solid tint, thick left rule, icon */
 body.modernist-home .mh-contact-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin: 0;
+  padding: 14px 16px;
+  border: 2px solid currentColor;
+  border-left-width: 6px;
+  border-radius: 0;
   font-size: 15px;
   line-height: 22px;
 }
 
+body.modernist-home .mh-contact-status p {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--mh-text);
+}
+
+body.modernist-home .mh-contact-status-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body.modernist-home .mh-contact-status-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
 body.modernist-home .mh-contact-status--ok {
   color: #15803d;
+  background: #dcfce7;
 }
 
 body.modernist-home .mh-contact-status--err {
-  color: #b91c1c;
+  color: var(--mh-accent-700);
+  background: var(--mh-accent-100);
 }
 
 body.modernist-home .mh-contact-form .mh-btn {
   margin-top: 4px;
   padding: 14px 22px;
   font-size: 14px;
+  gap: 10px;
+}
+
+body.modernist-home .mh-contact-form .mh-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+body.modernist-home .mh-contact-spin {
+  animation: mh-contact-spin 0.9s linear infinite;
+}
+
+@keyframes mh-contact-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 body.modernist-home .mh-contact-form .mh-btn:disabled {
