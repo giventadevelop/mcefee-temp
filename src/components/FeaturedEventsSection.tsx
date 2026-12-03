@@ -238,13 +238,16 @@ const FeaturedEventsSection: React.FC<FeaturedEventsSectionProps> = ({
                           </div>
                           <span className="text-xs font-medium truncate sm:text-sm inline-flex items-center gap-1 min-w-0">
                             {featuredEvent.event.location}
-                            <CopyFieldButton value={featuredEvent.event.location} label="address" />
+                            <CopyFieldButton
+                              value={featuredEvent.event.location}
+                              label="address"
+                              className="mh-event-icon-btn mh-event-icon-btn--copy"
+                            />
                             {featuredEvent.event.id != null && (
                               <ShareButton
                                 url={`/events/${featuredEvent.event.id}`}
                                 title={featuredEvent.event.title || 'Event'}
                                 text={featuredEvent.event.title || 'Event'}
-                                className="footer-copy-btn"
                               />
                             )}
                           </span>

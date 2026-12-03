@@ -133,13 +133,16 @@ const LiveEventsSection: React.FC = () => {
                           </div>
                           <span className="text-xs font-medium truncate inline-flex items-center gap-1 min-w-0">
                             {liveEvent.event.location}
-                            <CopyFieldButton value={liveEvent.event.location} label="address" />
+                            <CopyFieldButton
+                              value={liveEvent.event.location}
+                              label="address"
+                              className="mh-event-icon-btn mh-event-icon-btn--copy"
+                            />
                             {liveEvent.event.id != null && (
                               <ShareButton
                                 url={`/events/${liveEvent.event.id}`}
                                 title={liveEvent.event.title || 'Event'}
                                 text={liveEvent.event.title || 'Event'}
-                                className="footer-copy-btn"
                               />
                             )}
                           </span>

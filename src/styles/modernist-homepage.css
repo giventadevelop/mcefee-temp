@@ -2803,8 +2803,8 @@ body.modernist-home .mh-event-card-loc-tools {
   vertical-align: middle;
 }
 
-/* Match mh-event-detail-meta-icon: 48×48 solid square, white glyph */
-body.modernist-home .mh-event-icon-btn {
+/* Match mh-event-detail-meta-icon: 48×48 solid square, white glyph — global (all pages except footer uses footer-copy-btn) */
+.mh-event-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2820,38 +2820,37 @@ body.modernist-home .mh-event-icon-btn {
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-body.modernist-home .mh-event-icon-btn svg {
+.mh-event-icon-btn svg {
   width: 1.5rem;
   height: 1.5rem;
   stroke: currentColor;
 }
 
-body.modernist-home .mh-event-icon-btn--copy {
+.mh-event-icon-btn--copy {
   color: #fff;
   background: #2563eb;
   border-color: #1d4ed8;
 }
 
-body.modernist-home .mh-event-icon-btn--copy:hover {
+.mh-event-icon-btn--copy:hover {
   filter: brightness(1.08);
   transform: scale(1.05);
 }
 
-body.modernist-home .mh-event-icon-btn--maps {
+.mh-event-icon-btn--maps {
   color: #fff;
   background: #15803d;
   border-color: #166534;
 }
 
-body.modernist-home .mh-event-icon-btn--maps:hover {
+.mh-event-icon-btn--maps:hover {
   filter: brightness(1.08);
   transform: scale(1.05);
 }
 
-body.modernist-home .mh-event-icon-btn--share {
-  color: #fff;
-  background: #7c3aed;
-  border-color: #6d28d9;
+.mh-event-icon-btn--share,
+.mh-event-icon-btn--play,
+.mh-event-icon-btn--download {
   width: auto;
   min-width: 48px;
   height: 48px;
@@ -2859,12 +2858,42 @@ body.modernist-home .mh-event-icon-btn--share {
   gap: 0.4rem;
 }
 
-body.modernist-home .mh-event-icon-btn--share:hover {
+.mh-event-icon-btn--share {
+  color: #fff;
+  background: #7c3aed;
+  border-color: #6d28d9;
+}
+
+.mh-event-icon-btn--share:hover {
   filter: brightness(1.08);
   transform: scale(1.05);
 }
 
-body.modernist-home .mh-event-icon-btn--share .share-btn-label {
+.mh-event-icon-btn--play {
+  color: #fff;
+  background: #d97706;
+  border-color: #b45309;
+}
+
+.mh-event-icon-btn--play:hover {
+  filter: brightness(1.08);
+  transform: scale(1.05);
+}
+
+.mh-event-icon-btn--download {
+  color: #fff;
+  background: #0f766e;
+  border-color: #115e59;
+}
+
+.mh-event-icon-btn--download:hover {
+  filter: brightness(1.08);
+  transform: scale(1.05);
+}
+
+.mh-event-icon-btn--share .share-btn-label,
+.mh-event-icon-btn--play .share-btn-label,
+.mh-event-icon-btn--download .share-btn-label {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;

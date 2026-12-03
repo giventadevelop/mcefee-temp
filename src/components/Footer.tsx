@@ -190,7 +190,7 @@ const Footer = () => {
                       </span>
                       <span className="mt-1 inline-flex items-center gap-2 flex-wrap">
                         <span>New Jersey, USA</span>
-                        <CopyFieldButton value="New Jersey, USA" label="address" />
+                        <CopyFieldButton value="New Jersey, USA" label="address" className="footer-copy-btn" />
                       </span>
                     </p>
                   </div>
@@ -205,7 +205,7 @@ const Footer = () => {
                     >
                       {contactPhone}
                     </a>
-                    <CopyFieldButton value={contactPhone} label="phone number" />
+                    <CopyFieldButton value={contactPhone} label="phone number" className="footer-copy-btn" />
                   </div>
                 )}
 
@@ -218,7 +218,7 @@ const Footer = () => {
                     >
                       {contactEmail}
                     </a>
-                    <CopyFieldButton value={contactEmail} label="email address" />
+                    <CopyFieldButton value={contactEmail} label="email address" className="footer-copy-btn" />
                   </div>
                 )}
               </div>
