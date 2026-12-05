@@ -7,7 +7,7 @@ import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
  * in the same ribbon as /events and the other inner pages. `.mh-flow-page` re-skins
  * the page body with the home-page design tokens (see src/styles/public-flow.css).
  */
-export default function EventFlowShell({ title, children }: { title: string; children: ReactNode }) {
+export default function EventFlowShell({ title, kicker, children }: { title: string; kicker?: string; children: ReactNode }) {
   return (
     <div className="mh-flow-page">
       <section className="mh-events-hero" aria-label={title}>
@@ -18,7 +18,7 @@ export default function EventFlowShell({ title, children }: { title: string; chi
         <div className="mh-events-hero-content">
           <div className="mh-events-hero-kicker">
             <span className="mh-dot" aria-hidden="true" />
-            <span>MCEFEE events</span>
+            <span>{kicker ?? 'MCEFEE events'}</span>
           </div>
           <h1>{title}</h1>
         </div>

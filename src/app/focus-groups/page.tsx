@@ -1,54 +1,16 @@
 import Image from 'next/image';
-import { getAppUrlFromRequestHeaders } from '@/lib/env';
-import FocusGroupsGridWithSearch from './FocusGroupsGridWithSearch';
+import { FocusGroupsList } from '@adwiise/site-features/focus-groups';
+import SiteFeaturesUI from '@/components/site-features/SiteFeaturesUI';
+import { sfBackend } from '@/lib/site-features/backend';
+import '@adwiise/site-features/styles.css';
+import '@/styles/site-features-theme.css';
 import FocusGroupsPageBackground from './FocusGroupsPageBackground';
 import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
-async function fetchEventsForGroup(baseUrl: string, groupId: number) {
-  try {
-    const res = await fetch(
-      `${baseUrl}/api/proxy/event-details?focusGroupId.equals=${groupId}&isActive.equals=true&sort=startDate,asc&size=3`,
-      { cache: 'no-store' },
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
+export const dynamic = 'force-dynamic';
 
 export default async function FocusGroupsPage() {
-  const baseUrl = await getAppUrlFromRequestHeaders();
-  const sort = 'name,asc';
-  const size = 50;
-
-  let groups: any[] = [];
-  let total = 0;
-  try {
-    const res = await fetch(
-      `${baseUrl}/api/proxy/focus-groups?isActive.equals=true&page=0&size=${size}&sort=${encodeURIComponent(sort)}`,
-      {
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-    if (res.ok) {
-      const data = await res.json();
-      groups = Array.isArray(data) ? data : [];
-      total = Number(res.headers.get('x-total-count') || groups.length || 0);
-    }
-  } catch {
-    /* leave empty */
-  }
-
-  const groupsWithEvents = await Promise.all(
-    groups.map(async (group) => {
-      const events = group?.id ? await fetchEventsForGroup(baseUrl, group.id) : [];
-      return { ...group, events };
-    }),
-  );
-
+  // Data, search and paging: @adwiise/site-features/focus-groups
   return (
     <>
       <FocusGroupsPageBackground />
@@ -78,7 +40,7 @@ export default async function FocusGroupsPage() {
         </section>
 
         <div className="mh-events-body">
-          <FocusGroupsGridWithSearch groups={groupsWithEvents} total={total} />
+          <SiteFeaturesUI><FocusGroupsList backend={sfBackend} /></SiteFeaturesUI>
         </div>
       </main>
     </>
