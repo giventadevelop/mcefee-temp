@@ -24,6 +24,7 @@ import {
   PUBLIC_EVENT_SEARCH_FIELDS,
 } from '@/lib/publicTypeaheadSearch';
 import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
+import { eventListFilters, todayInTimezone } from '@adwiise/site-features/events';
 
 const EVENTS_PAGE_SIZE = 20; // Minimum events to display per page
 const BACKEND_FETCH_SIZE = 50; // Fetch more from backend to account for recurring event filtering
@@ -120,7 +121,7 @@ export default function EventsPageClient({
         // Build query parameters based on date filter
         // Fetch more events from backend to account for recurring event filtering
         // We fetch BACKEND_FETCH_SIZE events to ensure we have at least EVENTS_PAGE_SIZE after filtering
-        const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+        const today = todayInTimezone(); // site-local date, see @adwiise/site-features/events
 
         // Determine which view we're loading (future or past)
         let loadingPastEvents = showPastEvents;
@@ -161,24 +162,12 @@ export default function EventsPageClient({
           }
         }
 
-        const extraParams: Record<string, string> = {
-          sort: loadingPastEvents ? 'startDate,desc' : 'startDate,asc',
-          'isActive.equals': 'true',
-        };
-
-        // Handle date filtering - prioritize search date range over toggle
-        if (searchDateFrom || searchDateTo) {
-          if (searchDateFrom) {
-            extraParams['startDate.greaterThanOrEqual'] = searchDateFrom;
-          }
-          if (searchDateTo) {
-            extraParams['startDate.lessThanOrEqual'] = searchDateTo;
-          }
-        } else if (loadingPastEvents) {
-          extraParams['endDate.lessThan'] = today;
-        } else {
-          extraParams['endDate.greaterThanOrEqual'] = today;
-        }
+        const extraParams: Record<string, string> = eventListFilters({
+          view: loadingPastEvents ? 'past' : 'upcoming',
+          today,
+          dateFrom: searchDateFrom,
+          dateTo: searchDateTo,
+        });
 
         let eventList: EventDetailsDTO[] = [];
         let totalCountValue = 0;
@@ -371,19 +360,11 @@ export default function EventsPageClient({
   };
 
   const searchEventsRemote = (query: string) => {
-    const today = new Date().toISOString().split('T')[0];
-    const extraParams: Record<string, string> = {
-      'isActive.equals': 'true',
-      sort: showPastEvents ? 'startDate,desc' : 'startDate,asc',
-    };
-    if (searchDateFrom || searchDateTo) {
-      if (searchDateFrom) extraParams['startDate.greaterThanOrEqual'] = searchDateFrom;
-      if (searchDateTo) extraParams['startDate.lessThanOrEqual'] = searchDateTo;
-    } else if (showPastEvents) {
-      extraParams['endDate.lessThan'] = today;
-    } else {
-      extraParams['endDate.greaterThanOrEqual'] = today;
-    }
+    const extraParams: Record<string, string> = eventListFilters({
+      view: showPastEvents ? 'past' : 'upcoming',
+      dateFrom: searchDateFrom,
+      dateTo: searchDateTo,
+    });
     return fetchPublicTypeahead<EventDetailsDTO>({
       resource: 'event-details',
       query,

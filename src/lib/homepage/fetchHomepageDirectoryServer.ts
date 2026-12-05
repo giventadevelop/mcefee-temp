@@ -5,14 +5,16 @@ import { normalizeEventDetailsList } from '@/lib/homepage/homepageApiNormalize';
 import { listingMediaQuery, pickListingImageUrl } from '@/lib/events/listingImage';
 import { parseExecutiveCommitteeTeamMembersResponse } from '@/lib/parseExecutiveCommitteeTeamMembersResponse';
 import type { EventSponsorsDTO, EventWithMedia, ExecutiveCommitteeTeamMemberDTO } from '@/types';
+import { todayInTimezone } from '@adwiise/site-features/events';
 
 export type HomepageListing = {
   events: EventWithMedia[];
   isUpcoming: boolean;
 };
 
+/** Site-local today (shared rule from @adwiise/site-features/events). */
 function todayIsoDate(): string {
-  return new Date().toISOString().split('T')[0];
+  return todayInTimezone();
 }
 
 function parseSponsorList(data: unknown): EventSponsorsDTO[] {
