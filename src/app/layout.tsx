@@ -29,16 +29,34 @@ import { buildClerkProfileInsert, decideClerkProfileIdentity } from "@/lib/clerk
 import { getSharedAdsensePublisherIdForMeta } from "@/lib/adsense/sharedPublisherId";
 
 /** Default tab / SEO titles; pages may override. BrowserTabTitle fills unique titles per route. */
+const MCEFEE_DESC =
+  'The Malayali Cultural Exchange Foundation for Education and Events in New Jersey. Cultural programs, education, and community events.';
+const MCEFEE_OG_IMAGE = '/images/logos/Mcefee/mcefee_logo_black_border_transparent.png';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://www.mcefee-temp.com'),
   title: {
     default: 'Home | MCEFEE',
     template: '%s | MCEFEE',
   },
-  description: 'The Malayali Cultural Exchange Foundation for Education and Events in New Jersey. Cultural programs, education, and community events.',
+  description: MCEFEE_DESC,
   applicationName: 'MCEFEE',
   icons: {
     icon: [{ url: '/images/logos/Mcefee/mcefee_favicon.ico', type: 'image/x-icon' }],
     shortcut: [{ url: '/images/logos/Mcefee/mcefee_favicon.ico', type: 'image/x-icon' }],
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'MCEFEE',
+    title: 'Home | MCEFEE',
+    description: MCEFEE_DESC,
+    images: [{ url: MCEFEE_OG_IMAGE, alt: 'MCEFEE logo' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Home | MCEFEE',
+    description: MCEFEE_DESC,
+    images: [MCEFEE_OG_IMAGE],
   },
 };
 
