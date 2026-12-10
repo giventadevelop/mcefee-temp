@@ -5,20 +5,30 @@ import {
   normalizeEventMediasResponse,
   type HeroMediaRow,
 } from '@/lib/hero/heroSliderMedia';
+import { mediaImageUrl } from '@/lib/homepage/featuredEvents';
 
 /**
- * Listing card image for an event: the event's homepage hero image, otherwise its
- * hero image. Used by the events page, the home page upcoming events section and
+ * Listing card image for an event. Preference matches Featured Events:
+ * homepage hero → featured → hero → flyer → any media.
+ * Used by the events page, the home page upcoming events section and
  * the server-rendered first HTML, so every listing shows the same picture.
  */
 
+export type ListingImageFlag =
+  | 'isHomePageHeroImage'
+  | 'isFeaturedEventImage'
+  | 'isHeroImage'
+  | 'eventFlyer';
+
 /**
- * First usable image URL in an event-medias response. A plain (unsigned) file URL
- * is preferred because it never expires, so it is safe to keep in the listing
- * cache; otherwise an unexpired signed URL is used.
+ * First usable image URL in an event-medias response. Prefer mediaImageUrl
+ * (presign-aware), then a plain unsigned file URL, then hero-slider URL helpers.
  */
 export function pickListingImageUrl(data: unknown): string | undefined {
   for (const media of normalizeEventMediasResponse(data) as HeroMediaRow[]) {
+    const fromMediaImageUrl = mediaImageUrl(media);
+    if (fromMediaImageUrl) return fromMediaImageUrl;
+
     const fileUrl = (media.fileUrl || media.file_url || '').trim();
     if (fileUrl && !isAwsPresignedQueryUrl(fileUrl)) return fileUrl;
     const url = getHeroSliderImageUrl(media);
@@ -27,17 +37,30 @@ export function pickListingImageUrl(data: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Build event-medias query for a listing image flag.
+ * Do not pass tenantId for `/api/proxy/event-medias` — the proxy injects it.
+ * Optional tenantId remains for rare direct-backend callers.
+ */
 export function listingMediaQuery(
   eventId: number | string,
-  flag: 'isHomePageHeroImage' | 'isHeroImage',
+  flag: ListingImageFlag,
   tenantId?: string
 ): string {
   const params = new URLSearchParams();
   if (tenantId) params.set('tenantId.equals', tenantId);
   params.set('eventId.equals', String(eventId));
   params.set(`${flag}.equals`, 'true');
+  params.set('size', '5');
   return params.toString();
 }
+
+const LISTING_IMAGE_FLAGS: ListingImageFlag[] = [
+  'isHomePageHeroImage',
+  'isFeaturedEventImage',
+  'isHeroImage',
+  'eventFlyer',
+];
 
 const RETRY_DELAY_MS = 700;
 
@@ -75,30 +98,41 @@ async function fetchMediaJson(query: string, signal?: AbortSignal): Promise<unkn
 
 /**
  * Listing image URL for one event, or undefined when the event really has no
- * hero image. Throws when the API could not be reached, so callers can keep the
- * image they already show instead of swapping in the placeholder.
- * Both lookups run in parallel instead of one after the other.
+ * displayable media. Throws when every lookup failed to reach the API, so
+ * callers can keep the image they already show instead of swapping in the placeholder.
+ * Preference: homepage hero → featured → hero → flyer → any.
+ * Proxy injects tenant — do not pass tenantId.equals.
  */
 export async function fetchEventListingImageUrl(
   eventId: number | string,
   options: { tenantId?: string; signal?: AbortSignal } = {}
 ): Promise<string | undefined> {
-  const { tenantId, signal } = options;
-  const [homepageHero, hero] = await Promise.allSettled([
-    fetchMediaJson(listingMediaQuery(eventId, 'isHomePageHeroImage', tenantId), signal),
-    fetchMediaJson(listingMediaQuery(eventId, 'isHeroImage', tenantId), signal),
-  ]);
+  const { signal } = options;
+  let lastNetworkError: unknown = null;
 
-  if (homepageHero.status === 'fulfilled') {
-    const url = pickListingImageUrl(homepageHero.value);
-    if (url) return url;
-  } else {
-    // Cannot tell whether a homepage hero image exists, so do not settle for the plain hero image.
-    throw homepageHero.reason;
+  for (const flag of LISTING_IMAGE_FLAGS) {
+    try {
+      // Intentionally omit tenantId — proxy injects it
+      const data = await fetchMediaJson(listingMediaQuery(eventId, flag), signal);
+      const url = pickListingImageUrl(data);
+      if (url) return url;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      lastNetworkError = error;
+    }
   }
 
-  if (hero.status === 'fulfilled') return pickListingImageUrl(hero.value);
-  throw hero.reason;
+  try {
+    const data = await fetchMediaJson(`eventId.equals=${eventId}&size=20`, signal);
+    const url = pickListingImageUrl(data);
+    if (url) return url;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    lastNetworkError = error;
+  }
+
+  if (lastNetworkError) throw lastNetworkError;
+  return undefined;
 }
 
 /**
@@ -110,7 +144,7 @@ export async function attachListingImages<T extends EventWithMedia>(
   events: T[],
   options: { previous?: EventWithMedia[]; tenantId?: string; signal?: AbortSignal } = {}
 ): Promise<{ events: T[]; complete: boolean }> {
-  const { previous = [], tenantId, signal } = options;
+  const { previous = [], signal } = options;
   const previousById = new Map<string, string>();
   for (const event of previous) {
     if (event?.id != null && event.thumbnailUrl) previousById.set(String(event.id), event.thumbnailUrl);
@@ -121,7 +155,7 @@ export async function attachListingImages<T extends EventWithMedia>(
     events.map(async (event) => {
       if (event?.id == null) return event;
       try {
-        const thumbnailUrl = await fetchEventListingImageUrl(event.id, { tenantId, signal });
+        const thumbnailUrl = await fetchEventListingImageUrl(event.id, { signal });
         return { ...event, thumbnailUrl };
       } catch (error) {
         if (signal?.aborted) throw error;

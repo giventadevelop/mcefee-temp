@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeSectionRail } from '@/components/HomeSectionRail';
 import { HomeSectionTitle } from '@/components/HomeSectionTitle';
@@ -21,6 +22,14 @@ import { getHomepageCacheKey } from '@/lib/homepageCacheKeys';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
 import { ShareButton } from '@/components/ShareButton';
 import { attachListingImages } from '@/lib/events/listingImage';
+
+function cachedEventsMissingThumbnails(data: unknown): boolean {
+  if (!Array.isArray(data) || data.length === 0) return false;
+  return data.some((event) => {
+    const url = (event as EventWithMedia)?.thumbnailUrl;
+    return !url || typeof url !== 'string' || !url.trim();
+  });
+}
 
 export type UpcomingEventsSectionVariant = 'default' | 'modernist';
 
@@ -156,7 +165,7 @@ function ModernistUpcomingEventCard({
                 />
                 {event.id != null && (
                   <ShareButton
-                    url={`/events/${event.id}`}
+                    url={eventPath(event)}
                     title={event.title || 'Event'}
                     text={event.title || 'Event'}
                   />
@@ -172,7 +181,7 @@ function ModernistUpcomingEventCard({
 
         <div className="mh-event-card-actions">
           <Link
-            href={`/events/${event.id}`}
+            href={eventPath(event)}
             className="mh-btn mh-btn-details"
             title="See Event Details"
             aria-label="See Event Details"
@@ -454,7 +463,7 @@ function UpcomingEventGlassCard({
                     />
                     {event.id != null && (
                       <ShareButton
-                        url={`/events/${event.id}`}
+                        url={eventPath(event)}
                         title={event.title || 'Event'}
                         text={event.title || 'Event'}
                       />
@@ -466,7 +475,7 @@ function UpcomingEventGlassCard({
 
             <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <Link
-                href={`/events/${event.id}`}
+                href={eventPath(event)}
                 onClick={(e) => e.stopPropagation()}
                 className="flex h-14 flex-shrink-0 items-center justify-center gap-3 self-start rounded-xl bg-green-100 px-6 transition-all duration-300 hover:scale-105 hover:bg-green-200"
                 title="See Event Details"
@@ -596,8 +605,8 @@ const UpcomingEventsSection: React.FC<{
   // This section mounts after TenantSettings loads, adding natural delay on top
   const shouldFetch = useDeferredFetch(300);
 
-  // Bump version when event hero media is reseeded so cards pick up new image URLs
-  const CACHE_KEY = getHomepageCacheKey('homepage_events_cache', 6);
+  // Bump when listing thumbnail resolution / media-flag preference changes
+  const CACHE_KEY = getHomepageCacheKey('homepage_events_cache', 7);
   const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
   const [listingRefreshNonce, setListingRefreshNonce] = useState(0);
   const hasCompletedInitialLoadRef = useRef(false);
@@ -625,6 +634,11 @@ const UpcomingEventsSection: React.FC<{
       if (cachedData) {
         const { data, timestamp, isUpcoming, hasMore } = JSON.parse(cachedData);
         if (Date.now() - timestamp < CACHE_DURATION) {
+          // Stale cards cached before media flags were set — force a refetch
+          if (cachedEventsMissingThumbnails(data)) {
+            sessionStorage.removeItem(CACHE_KEY);
+            return;
+          }
           if (!fallbackToPast && isUpcoming === false) {
             setEvents([]);
             setIsUpcomingEvents(true);
@@ -671,19 +685,22 @@ const UpcomingEventsSection: React.FC<{
           if (cachedData) {
             const { data, timestamp, isUpcoming, hasMore } = JSON.parse(cachedData);
             if (Date.now() - timestamp < CACHE_DURATION) {
-              if (!fallbackToPast && isUpcoming === false) {
+              if (cachedEventsMissingThumbnails(data)) {
+                sessionStorage.removeItem(CACHE_KEY);
+              } else if (!fallbackToPast && isUpcoming === false) {
                 setEvents([]);
                 setIsUpcomingEvents(true);
                 setHasMoreEvents(false);
                 setLoading(false);
                 return;
+              } else {
+                console.log('✅ Using cached events data');
+                setEvents(data);
+                setIsUpcomingEvents(isUpcoming);
+                setHasMoreEvents(hasMore === true);
+                setLoading(false);
+                return;
               }
-              console.log('✅ Using cached events data');
-              setEvents(data);
-              setIsUpcomingEvents(isUpcoming);
-              setHasMoreEvents(hasMore === true);
-              setLoading(false);
-              return;
             }
           }
         } catch (error) {

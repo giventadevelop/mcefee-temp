@@ -34,22 +34,29 @@ async function fetchMediaImageUrl(query: string): Promise<string | undefined> {
 }
 
 /**
- * Same image the browser picks for a listing card (homepage hero image, then hero image).
- * Done on the server so the first HTML shows the real poster instead of the default image.
+ * Same preference as browser listingImage: homepage hero → featured → hero → flyer → any.
+ * Direct backend calls need tenantId.equals (not via /api/proxy).
  */
 async function withListingThumbnails(events: EventWithMedia[]): Promise<EventWithMedia[]> {
   const tenantId = getTenantId();
+  const flags = [
+    'isHomePageHeroImage',
+    'isFeaturedEventImage',
+    'isHeroImage',
+    'eventFlyer',
+  ] as const;
   return Promise.all(
     events.map(async (event) => {
       if (event.thumbnailUrl || event.id == null) return event;
       try {
-        // Both lookups in parallel; the homepage hero image wins when present.
-        const [homepageHero, hero] = await Promise.all([
-          fetchMediaImageUrl(listingMediaQuery(event.id, 'isHomePageHeroImage', tenantId)),
-          fetchMediaImageUrl(listingMediaQuery(event.id, 'isHeroImage', tenantId)),
-        ]);
-        const thumbnailUrl = homepageHero ?? hero;
-        return { ...event, thumbnailUrl };
+        for (const flag of flags) {
+          const url = await fetchMediaImageUrl(listingMediaQuery(event.id, flag, tenantId));
+          if (url) return { ...event, thumbnailUrl: url };
+        }
+        const anyUrl = await fetchMediaImageUrl(
+          `tenantId.equals=${encodeURIComponent(tenantId)}&eventId.equals=${event.id}&size=20`
+        );
+        return { ...event, thumbnailUrl: anyUrl };
       } catch {
         return event;
       }
