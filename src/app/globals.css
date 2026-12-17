@@ -122,13 +122,16 @@ body.home-page-background .home-section-eyebrow-mark {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Header row: brand | nav | auth — columns cannot overlap */
+/* Header row: brand | nav | auth — columns cannot overlap.
+   Mobile/flex: use margin-left:auto on auth (not space-between) so when the
+   homepage brand column is hidden — or browser zoom shrinks CSS width under
+   the lg breakpoint — the hamburger/auth cluster stays pinned on the right. */
 .header-inner-grid {
   display: flex;
   width: 100%;
   min-width: 0;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 @media (min-width: 1024px) {
@@ -152,6 +155,7 @@ body.home-page-background .home-section-eyebrow-mark {
   .header-auth-cluster {
     grid-column: 3;
     justify-self: end;
+    margin-left: 0; /* grid column handles right alignment */
   }
 
   /* Homepage (`/`): logo hidden — two-column header grid */
@@ -191,10 +195,13 @@ body.home-page-background .home-section-eyebrow-mark {
   max-width: 100%;
 }
 
-/* Auth cluster — own column; opaque strip so nav scroll never shows through */
+/* Auth cluster — own column; always flush right in flex (mobile / high zoom) */
 .header-auth-cluster {
   flex-shrink: 0;
   min-width: max-content;
+  margin-left: auto;
+  position: relative;
+  z-index: 20;
 }
 
 .header-auth-actions {
@@ -462,26 +469,35 @@ body.home-page-background:not(.modernist-home)
   font-weight: 600;
 }
 
-/* Standard three-bar hamburger. Equal bars, no boxed border. */
+/* Standard three-bar hamburger. Equal bars, no boxed border.
+   Always keep on the right of the auth cluster; visible touch target on mobile. */
 .header-hamburger {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 5px;
   width: 2.75rem;
+  min-width: 2.75rem;
   height: 2.75rem;
+  min-height: 2.75rem;
   padding: 0;
-  border-radius: 0;
+  margin-left: 0;
+  border-radius: 0.5rem;
   background: transparent;
   border: none;
-  transition: opacity 0.2s ease;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 21;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
 .header-hamburger:hover {
-  background: transparent;
+  background: var(--header-hover-bg);
   border-color: transparent;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .header-hamburger-line {
@@ -493,6 +509,13 @@ body.home-page-background:not(.modernist-home)
   border-radius: 1px;
   pointer-events: none;
   transition: background-color 0.2s ease;
+}
+
+/* Below lg (and when zoom shrinks CSS width under 1024px): force hamburger visible */
+@media (max-width: 1023.98px) {
+  .header-hamburger {
+    display: inline-flex !important;
+  }
 }
 
 /* Search Button Styles */

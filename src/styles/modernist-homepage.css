@@ -1823,6 +1823,14 @@ body.modernist-home .header-glass--home:not(.header-glass--scrolled) .header-ham
   background: rgba(255, 255, 255, 0.95) !important;
 }
 
+body.modernist-home .header-glass--home:not(.header-glass--scrolled) .header-hamburger-close-icon {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+body.modernist-home .header-glass--home:not(.header-glass--scrolled) .header-hamburger:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
 body.modernist-home .header-glass--home:not(.header-glass--scrolled) .header-cta {
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.8) !important;
@@ -1864,6 +1872,14 @@ body.modernist-home .header-glass--home.header-glass--scrolled .header-search-bt
 
 body.modernist-home .header-glass--home.header-glass--scrolled .header-hamburger-line {
   background: rgba(255, 255, 255, 0.95) !important;
+}
+
+body.modernist-home .header-glass--home.header-glass--scrolled .header-hamburger-close-icon {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+body.modernist-home .header-glass--home.header-glass--scrolled .header-hamburger:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
 }
 
 body.modernist-home .header-glass--home.header-glass--scrolled .header-cta {

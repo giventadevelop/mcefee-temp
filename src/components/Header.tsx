@@ -1066,8 +1066,8 @@ export default function Header({ hideMenuItems = false, variant = 'charity' }: H
               )}
             </div>
 
-            {/* Right — auth, search, mobile menu (dedicated grid column — never overlaps nav) */}
-            <div className="header-auth-cluster flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2 lg:gap-2.5">
+            {/* Right — auth, search, mobile menu (always right-aligned; survives high zoom) */}
+            <div className="header-auth-cluster flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2 lg:gap-2.5 ml-auto">
               <div className="header-auth-actions hidden lg:flex shrink-0 flex-nowrap items-center gap-1.5 xl:gap-2">
                 {!userId ? (
                   <>
@@ -1100,6 +1100,7 @@ export default function Header({ hideMenuItems = false, variant = 'charity' }: H
               <button
                 aria-label="Search"
                 className="header-search-btn hidden shrink-0 sm:flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[var(--header-focus-ring)]"
+                type="button"
               >
                 <Search
                   size={18}
@@ -1108,7 +1109,7 @@ export default function Header({ hideMenuItems = false, variant = 'charity' }: H
                 />
               </button>
 
-              {/* Mobile menu button */}
+              {/* Mobile menu button — stays right at high zoom / narrow CSS viewport */}
               <button
                 className="header-hamburger shrink-0 lg:hidden focus:outline-none focus:ring-2 focus:ring-[var(--header-focus-ring)]"
                 onClick={toggleMobileMenu}
@@ -1119,12 +1120,12 @@ export default function Header({ hideMenuItems = false, variant = 'charity' }: H
               >
                 {!isMobileMenuOpen ? (
                   <>
-                    <div className="header-hamburger-line"></div>
-                    <div className="header-hamburger-line"></div>
-                    <div className="header-hamburger-line"></div>
+                    <span className="header-hamburger-line" aria-hidden="true" />
+                    <span className="header-hamburger-line" aria-hidden="true" />
+                    <span className="header-hamburger-line" aria-hidden="true" />
                   </>
                 ) : (
-                  <X size={18} className="text-[var(--header-text-secondary)]" />
+                  <X size={18} className="header-hamburger-close-icon text-[var(--header-text-secondary)]" aria-hidden="true" />
                 )}
               </button>
             </div>
