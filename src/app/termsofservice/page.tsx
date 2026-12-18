@@ -1,6 +1,11 @@
 import React from 'react';
+import Link from 'next/link';
+import { fetchTenantContactServer } from '@/lib/profileSiteServer';
 
-export default function TermsOfServicePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function TermsOfServicePage() {
+  const contact = await fetchTenantContactServer();
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <h1 className="text-3xl font-bold mb-6">Terms of Service</h1>
@@ -24,7 +29,25 @@ export default function TermsOfServicePage() {
       <h2 className="text-xl font-semibold mt-6 mb-2">Disclaimer</h2>
       <p className="mb-4">Our service is provided "as is" without warranties of any kind. We are not liable for any damages or losses resulting from your use of the service.</p>
       <h2 className="text-xl font-semibold mt-6 mb-2">Contact Us</h2>
-      <p>If you have any questions about these Terms of Service, please contact us at <a href="mailto:support@example.com" className="text-blue-600 underline">support@example.com</a>.</p>
+      <p>
+        If you have any questions about these Terms of Service, please contact us{' '}
+        {contact.email ? (
+          <>
+            at{' '}
+            <a href={`mailto:${contact.email}`} className="text-blue-600 underline">
+              {contact.email}
+            </a>
+          </>
+        ) : (
+          <>
+            via our{' '}
+            <Link href="/contact" className="text-blue-600 underline">
+              contact page
+            </Link>
+          </>
+        )}
+        .
+      </p>
     </div>
   );
 }

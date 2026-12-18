@@ -163,8 +163,8 @@ export function buildSiteFooterEmailHtmlFromTenant(
       settings?.description?.trim() ||
       DEFAULT_DESCRIPTION,
     address: formatAddressBlock(organizationIdentity),
-    email: settings?.email?.trim() || organization?.contactEmail?.trim() || '',
-    phone: settings?.phoneNumber?.trim() || organization?.contactPhone?.trim() || '',
+    email: organization?.contactEmail?.trim() || settings?.email?.trim() || '',
+    phone: organization?.contactPhone?.trim() || settings?.phoneNumber?.trim() || '',
     logoUrl: organization?.logoUrl?.trim() || DEFAULT_LOGO_URL,
     homeUrl: organizationIdentity.websiteUrl?.trim() || resolvedHome,
   });

@@ -10,6 +10,7 @@ import GoogleAdSenseRegion from "@/components/ads/GoogleAdSenseRegion";
 import AdSenseConsentBanner from "@/components/ads/AdSenseConsentBanner";
 import { SocialIconLink } from "@/components/social/SocialIconLink";
 import { CopyFieldButton } from "@/components/CopyFieldButton";
+import { resolveTenantContact } from "@/lib/resolveTenantOrganizationIdentity";
 
 // Back-to-top button component with comprehensive styling
 const BackToTopButton = () => {
@@ -67,13 +68,18 @@ const BackToTopButton = () => {
 };
 
 const Footer = () => {
-  const { settings, organizationIdentity } = useTenantSettings();
-  const hasAnySocial = settings?.facebookUrl?.trim() || settings?.instagramUrl?.trim() || settings?.twitterUrl?.trim() || settings?.linkedinUrl?.trim() || settings?.youtubeUrl?.trim() || settings?.tiktokUrl?.trim();
-  const contactEmail = settings?.email?.trim() || '';
-  const contactPhone = settings?.phoneNumber?.trim() || '';
-  const footerDescription =
-    organizationIdentity.description?.trim() ||
-    'Making a difference in communities worldwide through compassionate action and sustainable impact.';
+  const { settings, organization, organizationIdentity } = useTenantSettings();
+  const {
+    organizationName,
+    description: footerDescription,
+    email: contactEmail,
+    phone: contactPhone,
+    addressLines,
+    socialLinks,
+  } = resolveTenantContact(organization, settings, organizationIdentity);
+  const displayOrgName = organizationName || 'MCEFEE';
+  const addressCopyText = addressLines.join('\n');
+  const currentYear = new Date().getFullYear();
 
   return (
     <footer
@@ -91,13 +97,13 @@ const Footer = () => {
               <Link
                 href="/"
                 className="footer-logo-link inline-flex mb-5 md:mb-6 rounded-none p-3 sm:p-4 shadow-sm ring-1 ring-[#dd2b0f]"
-                title="MCEFEE Home"
-                aria-label="MCEFEE Home"
+                title={`${displayOrgName} Home`}
+                aria-label={`${displayOrgName} Home`}
                 style={{ backgroundColor: 'var(--mh-accent, #ec3013)' }}
               >
                 <Image
                   src="/images/logos/Mcefee/mcefee_logo_black_border_transparent.png"
-                  alt="MCEFEE"
+                  alt={displayOrgName}
                   width={320}
                   height={320}
                   priority
@@ -105,70 +111,30 @@ const Footer = () => {
                 />
               </Link>
 
-              <p className="footer-brand-desc text-gray-400 mb-5 md:mb-6 font-inter text-sm leading-relaxed max-w-[34ch] md:max-w-none">
-                {footerDescription}
-              </p>
+              {footerDescription ? (
+                <p className="footer-brand-desc text-gray-400 mb-5 md:mb-6 font-inter text-sm leading-relaxed max-w-[34ch] md:max-w-none">
+                  {footerDescription}
+                </p>
+              ) : null}
 
-              {hasAnySocial && (
+              {socialLinks.length > 0 && (
                 <div className="mb-2 md:mb-0 w-full">
                   <p className="text-white font-inter font-medium text-sm mb-3 md:mb-4">
                     Follow our journey
                   </p>
-                  <ul className="mh-social-icon-row flex flex-wrap justify-center md:justify-start gap-2">
-                    {settings?.facebookUrl?.trim() && (
-                      <li>
+                  <ul
+                    className="mh-social-icon-row flex flex-wrap justify-center md:justify-start gap-2.5"
+                    aria-label="Social media links"
+                  >
+                    {socialLinks.map((social) => (
+                      <li key={social.platform}>
                         <SocialIconLink
-                          platform="facebook"
-                          href={settings.facebookUrl.trim()}
-                          ariaLabel="Follow us on Facebook"
+                          platform={social.platform}
+                          href={social.href}
+                          ariaLabel={social.ariaLabel}
                         />
                       </li>
-                    )}
-                    {settings?.instagramUrl?.trim() && (
-                      <li>
-                        <SocialIconLink
-                          platform="instagram"
-                          href={settings.instagramUrl.trim()}
-                          ariaLabel="Follow us on Instagram"
-                        />
-                      </li>
-                    )}
-                    {settings?.twitterUrl?.trim() && (
-                      <li>
-                        <SocialIconLink
-                          platform="twitter"
-                          href={settings.twitterUrl.trim()}
-                          ariaLabel="Follow us on X (Twitter)"
-                        />
-                      </li>
-                    )}
-                    {settings?.linkedinUrl?.trim() && (
-                      <li>
-                        <SocialIconLink
-                          platform="linkedin"
-                          href={settings.linkedinUrl.trim()}
-                          ariaLabel="Connect with us on LinkedIn"
-                        />
-                      </li>
-                    )}
-                    {settings?.youtubeUrl?.trim() && (
-                      <li>
-                        <SocialIconLink
-                          platform="youtube"
-                          href={settings.youtubeUrl.trim()}
-                          ariaLabel="Subscribe to our YouTube channel"
-                        />
-                      </li>
-                    )}
-                    {settings?.tiktokUrl?.trim() && (
-                      <li>
-                        <SocialIconLink
-                          platform="tiktok"
-                          href={settings.tiktokUrl.trim()}
-                          ariaLabel="Follow us on TikTok"
-                        />
-                      </li>
-                    )}
+                    ))}
                   </ul>
                 </div>
               )}
@@ -181,45 +147,50 @@ const Footer = () => {
               </h6>
 
               <div className="space-y-3.5 md:space-y-4">
-                <div className="flex items-start gap-3">
-                  <MapPin size={18} className="footer-contact-icon text-blue-400 mt-0.5 flex-shrink-0" strokeWidth={2} />
-                  <div className="footer-address text-gray-400 font-inter text-sm leading-relaxed text-left min-w-0">
-                    <p>
-                      <span className="block font-medium text-gray-300">MCEFEE</span>
-                      <span className="block">
-                        Malayali Cultural Exchange Foundation for Education and Events
+                {addressLines.length > 0 && (
+                  <div className="footer-contact-row flex items-start gap-3">
+                    <MapPin size={18} className="footer-contact-icon text-blue-400 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <div className="footer-address text-gray-400 font-inter text-sm leading-relaxed text-left min-w-0 flex-1">
+                      <span className="footer-contact-first-line">
+                        <span className="font-medium text-gray-300">{addressLines[0]}</span>
+                        <CopyFieldButton value={addressCopyText} label="address" className="footer-copy-btn" />
                       </span>
-                      <span className="mt-1 inline-flex items-center gap-2 flex-wrap">
-                        <span>New Jersey, USA</span>
-                        <CopyFieldButton value="New Jersey, USA" label="address" className="footer-copy-btn" />
-                      </span>
-                    </p>
+                      {addressLines.slice(1).map((line, index) => (
+                        <span key={`${line}-${index}`} className="block">
+                          {line}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {contactPhone && (
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Phone size={18} className="footer-contact-icon text-blue-400 flex-shrink-0" strokeWidth={2} />
-                    <a
-                      href={`tel:${contactPhone.replace(/\s/g, '')}`}
-                      className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
-                    >
-                      {contactPhone}
-                    </a>
-                    <CopyFieldButton value={contactPhone} label="phone number" className="footer-copy-btn" />
+                  <div className="footer-contact-row flex items-center gap-3">
+                    <Phone size={18} className="footer-contact-icon text-blue-400 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span className="footer-contact-first-line min-w-0 flex-1">
+                      <a
+                        href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                        className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white min-w-0"
+                      >
+                        {contactPhone}
+                      </a>
+                      <CopyFieldButton value={contactPhone} label="phone number" className="footer-copy-btn" />
+                    </span>
                   </div>
                 )}
 
                 {contactEmail && (
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Mail size={18} className="footer-contact-icon text-blue-400 flex-shrink-0" strokeWidth={2} />
-                    <a
-                      href={`mailto:${contactEmail}`}
-                      className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300 break-all"
-                    >
-                      {contactEmail}
-                    </a>
-                    <CopyFieldButton value={contactEmail} label="email address" className="footer-copy-btn" />
+                  <div className="footer-contact-row flex items-center gap-3">
+                    <Mail size={18} className="footer-contact-icon text-blue-400 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <span className="footer-contact-first-line min-w-0 flex-1">
+                      <a
+                        href={`mailto:${contactEmail}`}
+                        className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300 break-all min-w-0"
+                      >
+                        {contactEmail}
+                      </a>
+                      <CopyFieldButton value={contactEmail} label="email address" className="footer-copy-btn" />
+                    </span>
                   </div>
                 )}
               </div>
@@ -344,10 +315,12 @@ const Footer = () => {
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-6 md:py-8">
           <div className="flex flex-col justify-center items-center gap-1">
             <p className="text-gray-400 font-inter text-xs md:text-sm text-center leading-relaxed max-w-[28ch] md:max-w-none">
-              © 2026 MCEFEE
-              <span className="block md:inline md:before:content-['·'] md:before:mx-1.5">
-                Malayali Cultural Exchange Foundation for Education and Events
-              </span>
+              © {currentYear} {displayOrgName}
+              {footerDescription && footerDescription.toLowerCase() !== displayOrgName.toLowerCase() ? (
+                <span className="block md:inline md:before:content-['·'] md:before:mx-1.5">
+                  {footerDescription}
+                </span>
+              ) : null}
             </p>
             <PlatformCredit
               variant="onDark"

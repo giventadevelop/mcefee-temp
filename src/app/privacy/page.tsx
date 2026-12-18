@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { fetchTenantContactServer } from '@/lib/profileSiteServer';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -7,9 +10,12 @@ export const metadata: Metadata = {
     'How the Malayali Cultural Exchange Foundation for Education and Events collects information and uses Google AdSense.',
 };
 
-const CONTACT_EMAIL = 'Contactus@mcefee.org';
-
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const contact = await fetchTenantContactServer();
+  const contactEmail = contact.email;
+  const orgLabel = contact.description
+    ? `${contact.description}${contact.organizationName ? ` (${contact.organizationName})` : ''}`
+    : contact.organizationName || 'MCEFEE';
   return (
     <div className="max-w-5xl mx-auto px-8 py-8">
       <div className="bg-white rounded-lg shadow-md p-6">
@@ -43,7 +49,11 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold text-gray-900 mb-4">2. How we use information</h2>
             <ul className="list-disc pl-6 space-y-2 text-gray-700">
               <li>Run events, memberships, and donations</li>
-              <li>Reply to messages sent to {CONTACT_EMAIL}</li>
+              <li>
+                {contactEmail
+                  ? `Reply to messages sent to ${contactEmail}`
+                  : 'Reply to messages sent through our contact page'}
+              </li>
               <li>Keep the site secure and working</li>
               <li>Meet legal duties</li>
             </ul>
@@ -113,10 +123,41 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold text-gray-900 mb-4">7. Contact</h2>
             <div className="bg-gray-50 p-4 rounded-lg text-gray-700">
               <p>
-                Malayali Cultural Exchange Foundation for Education and Events (MCEFEE)<br />
-                New Jersey, USA<br />
-                <strong>Email:</strong>{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-600 hover:underline">{CONTACT_EMAIL}</a>
+                {orgLabel}
+                {contact.addressSingleLine && (
+                  <>
+                    <br />
+                    {contact.addressSingleLine}
+                  </>
+                )}
+                {contact.phone && (
+                  <>
+                    <br />
+                    <strong>Phone:</strong>{' '}
+                    <a
+                      href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {contact.phone}
+                    </a>
+                  </>
+                )}
+                {contactEmail ? (
+                  <>
+                    <br />
+                    <strong>Email:</strong>{' '}
+                    <a href={`mailto:${contactEmail}`} className="text-blue-600 hover:underline">
+                      {contactEmail}
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <br />
+                    <Link href="/contact" className="text-blue-600 hover:underline">
+                      Contact page
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
           </section>

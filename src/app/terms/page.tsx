@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { fetchTenantContactServer } from '@/lib/profileSiteServer';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions',
@@ -7,9 +10,12 @@ export const metadata: Metadata = {
     'Terms for using the MCEFEE website, including events, accounts, and Google AdSense advertising.',
 };
 
-const CONTACT_EMAIL = 'Contactus@mcefee.org';
-
-export default function TermsPage() {
+export default async function TermsPage() {
+  const contact = await fetchTenantContactServer();
+  const contactEmail = contact.email;
+  const orgLabel = contact.description
+    ? `${contact.description}${contact.organizationName ? ` (${contact.organizationName})` : ''}`
+    : contact.organizationName || 'MCEFEE';
   return (
     <div className="max-w-5xl mx-auto px-8 py-8">
       <div className="bg-white rounded-lg shadow-md p-6">
@@ -64,7 +70,24 @@ export default function TermsPage() {
             <h2 className="text-2xl font-semibold text-gray-900 mb-4">4. Payments, cancellation, and refunds</h2>
             <p className="text-gray-700">
               Paid registrations, memberships, and donations follow the terms shown at checkout. Refund rules for an
-              event are set by that event. Contact {CONTACT_EMAIL} for a billing question about an MCEFEE event.
+              event are set by that event.{' '}
+              {contactEmail ? (
+                <>
+                  Contact{' '}
+                  <a href={`mailto:${contactEmail}`} className="text-blue-600 hover:underline">
+                    {contactEmail}
+                  </a>{' '}
+                  for a billing question about an MCEFEE event.
+                </>
+              ) : (
+                <>
+                  Visit our{' '}
+                  <Link href="/contact" className="text-blue-600 hover:underline">
+                    contact page
+                  </Link>{' '}
+                  for a billing question about an MCEFEE event.
+                </>
+              )}
             </p>
           </section>
 
@@ -113,10 +136,41 @@ export default function TermsPage() {
             <h2 className="text-2xl font-semibold text-gray-900 mb-4">10. Contact</h2>
             <div className="bg-gray-50 p-4 rounded-lg text-gray-700">
               <p>
-                Malayali Cultural Exchange Foundation for Education and Events (MCEFEE)<br />
-                New Jersey, USA<br />
-                <strong>Email:</strong>{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-600 hover:underline">{CONTACT_EMAIL}</a>
+                {orgLabel}
+                {contact.addressSingleLine && (
+                  <>
+                    <br />
+                    {contact.addressSingleLine}
+                  </>
+                )}
+                {contact.phone && (
+                  <>
+                    <br />
+                    <strong>Phone:</strong>{' '}
+                    <a
+                      href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {contact.phone}
+                    </a>
+                  </>
+                )}
+                {contactEmail ? (
+                  <>
+                    <br />
+                    <strong>Email:</strong>{' '}
+                    <a href={`mailto:${contactEmail}`} className="text-blue-600 hover:underline">
+                      {contactEmail}
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <br />
+                    <Link href="/contact" className="text-blue-600 hover:underline">
+                      Contact page
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
           </section>

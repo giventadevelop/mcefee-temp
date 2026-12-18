@@ -2,8 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Facebook, Twitter, Linkedin, Youtube, ArrowUp, Mail, Phone, MapPin } from "lucide-react";
+import { ArrowUp, Mail, Phone, MapPin } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { useTenantSettings } from "@/components/TenantSettingsProvider";
+import { SocialIconLink } from "@/components/social/SocialIconLink";
+import { resolveTenantContact } from "@/lib/resolveTenantOrganizationIdentity";
 
 // Back-to-top button component with comprehensive styling
 const BackToTopButton = () => {
@@ -61,6 +64,17 @@ const BackToTopButton = () => {
 };
 
 const Footer = () => {
+  const { settings, organization, organizationIdentity } = useTenantSettings();
+  const {
+    organizationName,
+    description,
+    email: contactEmail,
+    phone: contactPhone,
+    addressLines,
+    socialLinks,
+  } = resolveTenantContact(organization, settings, organizationIdentity);
+  const displayOrgName = organizationName || 'MCEFEE';
+
   return (
     <footer id="contact" className="bg-gray-900 text-gray-300 footer-edge-to-edge mt-20">
       {/* Main Footer Content */}
@@ -73,7 +87,7 @@ const Footer = () => {
               <Link href="/charity-theme" className="inline-block mb-6">
                 <Image
                   src="https://cdn.builder.io/api/v1/image/assets%2Fa70a28525f6f491aaa751610252a199c%2Fd7543f582d4f477599d341da96d48e2b?format=webp&width=800"
-                  alt="Malayalees Friends Logo"
+                  alt={displayOrgName}
                   width={150}
                   height={150}
                   priority
@@ -81,79 +95,28 @@ const Footer = () => {
                 />
               </Link>
 
-              <p className="text-gray-400 mb-6 font-inter text-sm leading-relaxed">
-                Making a difference in communities worldwide through compassionate action and sustainable impact.
-              </p>
+              {description ? (
+                <p className="text-gray-400 mb-6 font-inter text-sm leading-relaxed">
+                  {description}
+                </p>
+              ) : null}
 
-              <div className="mb-6">
-                <p className="text-white font-inter font-medium text-sm mb-4">Follow our journey</p>
-                <ul className="flex space-x-4">
-                  <li>
-                    <a
-                      href="#"
-                      className="
-                        flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-600
-                        rounded-lg transition-all duration-300
-                        hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
-                      aria-label="Follow us on Facebook"
-                    >
-                      <Facebook size={18} strokeWidth={2} />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="#"
-                      className="
-                        flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-400
-                        rounded-lg transition-all duration-300
-                        hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
-                      aria-label="Follow us on Twitter"
-                    >
-                      <Twitter size={18} strokeWidth={2} />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="#"
-                      className="
-                        flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-700
-                        rounded-lg transition-all duration-300
-                        hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
-                      aria-label="Connect with us on LinkedIn"
-                    >
-                      <Linkedin size={18} strokeWidth={2} />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="#"
-                      className="
-                        flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-red-600
-                        rounded-lg transition-all duration-300
-                        hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
-                      aria-label="Subscribe to our YouTube channel"
-                    >
-                      <Youtube size={18} strokeWidth={2} />
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              {socialLinks.length > 0 && (
+                <div className="mb-6">
+                  <p className="text-white font-inter font-medium text-sm mb-4">Follow our journey</p>
+                  <ul className="mh-social-icon-row flex flex-wrap gap-2.5" aria-label="Social media links">
+                    {socialLinks.map((social) => (
+                      <li key={social.platform}>
+                        <SocialIconLink
+                          platform={social.platform}
+                          href={social.href}
+                          ariaLabel={social.ariaLabel}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* Column 2: Contact Information */}
@@ -161,48 +124,46 @@ const Footer = () => {
               <h6 className="text-white font-inter font-semibold text-lg mb-6 tracking-wide">Get in Touch</h6>
 
               <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <MapPin size={18} className="text-blue-400 mt-1 flex-shrink-0" strokeWidth={2} />
-                  <p className="text-gray-400 font-inter text-sm leading-relaxed">
-                    123 Charity Lane<br />
-                    Hope City, HC 12345<br />
-                    United States
-                  </p>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <Phone size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} />
-                  <div className="space-y-1">
-                    <p>
-                      <a
-                        href="tel:+15551234567"
-                        className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
-                      >
-                        +1 (555) 123-4567
-                      </a>
+                {addressLines.length > 0 && (
+                  <div className="flex items-start space-x-3">
+                    <MapPin size={18} className="text-blue-400 mt-1 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <p className="text-gray-400 font-inter text-sm leading-relaxed">
+                      {addressLines.map((line, index) => (
+                        <span key={`${line}-${index}`} className="block">
+                          {line}
+                        </span>
+                      ))}
                     </p>
+                  </div>
+                )}
+
+                {contactPhone && (
+                  <div className="flex items-center space-x-3">
+                    <Phone size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                     <p>
                       <a
-                        href="tel:+18005551234"
+                        href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
                         className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
                       >
-                        1-800-555-1234 (Toll Free)
+                        {contactPhone}
                       </a>
                     </p>
                   </div>
-                </div>
+                )}
 
-                <div className="flex items-center space-x-3">
-                  <Mail size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} />
-                  <p>
-                    <a
-                      href="mailto:contact@charityorg.com"
-                      className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300"
-                    >
-                      contact@charityorg.com
-                    </a>
-                  </p>
-                </div>
+                {contactEmail && (
+                  <div className="flex items-center space-x-3">
+                    <Mail size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                    <p>
+                      <a
+                        href={`mailto:${contactEmail}`}
+                        className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300 break-all"
+                      >
+                        {contactEmail}
+                      </a>
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 

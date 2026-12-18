@@ -3832,11 +3832,21 @@ To use a consistent, modern checkbox style with a custom tick mark, use:
   flex-shrink: 0;
   width: 48px;
   height: 48px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 0;
   border: 2px solid transparent;
   color: #fff;
   text-decoration: none;
-  transition: filter 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (max-width: 639.98px) {
+  .mh-social-icon {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .mh-social-icon:hover {
@@ -3845,8 +3855,18 @@ To use a consistent, modern checkbox style with a custom tick mark, use:
 }
 
 .mh-social-icon:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 3px solid var(--mh-accent, #ec3013);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-social-icon {
+    transition: none;
+  }
+
+  .mh-social-icon:hover {
+    transform: none;
+  }
 }
 
 .mh-social-icon svg {

@@ -20,6 +20,7 @@ import { resolveRegisterTarget } from '@/lib/eventcube/utils';
 import ModernistPosterHero from '@/components/modernist/ModernistPosterHero';
 import UpcomingEventsSection from '@/components/UpcomingEventsSection';
 import { useTenantSettings } from '@/components/TenantSettingsProvider';
+import { resolveTenantContact } from '@/lib/resolveTenantOrganizationIdentity';
 import { useEventsData } from '@/hooks/useEventsData';
 import { useDeferredFetch } from '@/hooks/usePageReady';
 import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
@@ -419,11 +420,15 @@ export default function ModernistHomePage({
   initialSponsors: EventSponsorsDTO[];
 }) {
   const {
+    settings,
+    organization,
+    organizationIdentity,
     showEventsSection,
     showExecutiveCommitteeSection,
     showSponsorsSection,
     loading: tenantSettingsLoading,
   } = useTenantSettings();
+  const tenantContact = resolveTenantContact(organization, settings, organizationIdentity);
 
   const [team, setTeam] = useState<ExecutiveCommitteeTeamMemberDTO[]>(initialTeam);
   const [sponsors, setSponsors] = useState<EventSponsorsDTO[]>(initialSponsors);
@@ -619,13 +624,25 @@ export default function ModernistHomePage({
               Legal name
             </p>
             <p className="mh-about-legal-name">
-              Malayali Cultural Exchange Foundation for Education and Events
+              {tenantContact.description ||
+                tenantContact.organizationName ||
+                'Malayali Cultural Exchange Foundation for Education and Events'}
             </p>
-            <p className="mh-about-legal-contact">
-              New Jersey, USA ·{' '}
-              <a href="tel:+19085168781">(908) 516-8781</a> ·{' '}
-              <a href="mailto:Contactus@mcefee.org">Contactus@mcefee.org</a>
-            </p>
+            {(tenantContact.addressSingleLine || tenantContact.phone || tenantContact.email) && (
+              <p className="mh-about-legal-contact">
+                {tenantContact.addressSingleLine && <span>{tenantContact.addressSingleLine}</span>}
+                {tenantContact.addressSingleLine && (tenantContact.phone || tenantContact.email) && ' · '}
+                {tenantContact.phone && (
+                  <a href={`tel:${tenantContact.phone.replace(/[^\d+]/g, '')}`}>
+                    {tenantContact.phone}
+                  </a>
+                )}
+                {tenantContact.phone && tenantContact.email && ' · '}
+                {tenantContact.email && (
+                  <a href={`mailto:${tenantContact.email}`}>{tenantContact.email}</a>
+                )}
+              </p>
+            )}
           </div>
         </div>
       </section>

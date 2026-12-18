@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { MembershipPaymentRequestButton } from '@/components/membership/MembershipPaymentRequestButton';
 import MembershipDesktopCheckout from '@/components/membership/MembershipDesktopCheckout';
 import { createSubscriptionCheckoutSessionServer, createUserProfileFromClerkUser } from './ApiServerActions';
+import { useTenantSettings } from '@/components/TenantSettingsProvider';
+import { resolveTenantContact } from '@/lib/resolveTenantOrganizationIdentity';
 import type { MembershipPlanDTO, UserProfileDTO } from '@/types';
 
 interface SubscriptionSignupClientProps {
@@ -20,6 +22,8 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
   const router = useRouter();
   const { userId } = useAuth();
   const { user, isLoaded: isUserLoaded } = useUser();
+  const { settings, organization, organizationIdentity } = useTenantSettings();
+  const supportEmail = resolveTenantContact(organization, settings, organizationIdentity).email;
   const [isLoading, setIsLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
@@ -315,7 +319,7 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
                   </Button>
                 )}
                 <a
-                  href="mailto:support@example.com"
+                  href={supportEmail ? `mailto:${supportEmail}` : '/contact'}
                   className="px-4 py-2 text-blue-500 underline hover:text-blue-700"
                 >
                   Contact Support

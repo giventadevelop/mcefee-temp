@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { fetchMembershipSubscriptionDetailsServer } from './ApiServerActions';
 import { PlanFeaturesList } from '@/components/membership/PlanFeaturesList';
+import { useTenantSettings } from '@/components/TenantSettingsProvider';
+import { resolveTenantContact } from '@/lib/resolveTenantOrganizationIdentity';
 import type { MembershipPlanDTO, MembershipSubscriptionDTO } from '@/types';
 
 interface MembershipSuccessClientProps {
@@ -22,6 +24,8 @@ export function MembershipSuccessClient({ session_id, payment_intent }: Membersh
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { settings, organization, organizationIdentity } = useTenantSettings();
+  const supportEmail = resolveTenantContact(organization, settings, organizationIdentity).email;
   const cancelledRef = useRef(false);
   const isPostingRef = useRef(false); // CRITICAL: Prevent duplicate POST requests
   const processedRef = useRef(false); // CRITICAL: Prevent duplicate processing on refresh
@@ -1015,7 +1019,7 @@ export function MembershipSuccessClient({ session_id, payment_intent }: Membersh
                       Refresh Page
                     </button>
                     <a
-                      href="mailto:support@example.com"
+                      href={supportEmail ? `mailto:${supportEmail}` : '/contact'}
                       className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-semibold transition-all duration-300 text-center"
                     >
                       Contact Support

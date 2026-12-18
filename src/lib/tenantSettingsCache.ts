@@ -1,7 +1,8 @@
-import type { TenantSettingsDTO } from '@/types';
+import type { TenantOrganizationDTO, TenantSettingsDTO } from '@/types';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { logServerFetchFailure } from '@/lib/logServerFetchFailure';
+import { isTenantOrganizationStub } from '@/lib/resolveTenantOrganizationIdentity';
 
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -28,7 +29,23 @@ export async function getTenantSettings(tenantId: string): Promise<TenantSetting
       return null;
     }
     const data = await res.json();
-    const settings: TenantSettingsDTO | null = Array.isArray(data) ? data[0] : data;
+    let settings: TenantSettingsDTO | null = Array.isArray(data) ? data[0] : data;
+    if (settings && isTenantOrganizationStub(settings.tenantOrganization)) {
+      try {
+        const orgRes = await fetchWithJwtRetry(
+          `${apiBase}/api/tenant-organizations/${settings.tenantOrganization.id}`,
+          { cache: 'no-store' }
+        );
+        if (orgRes.ok) {
+          const orgData = (await orgRes.json()) as TenantOrganizationDTO;
+          if (orgData && !Array.isArray(orgData)) {
+            settings = { ...settings, tenantOrganization: orgData };
+          }
+        }
+      } catch (orgError) {
+        logServerFetchFailure('tenantSettingsCache.organization', orgError);
+      }
+    }
     tenantSettingsCache[tenantId] = { settings, fetchedAt: now };
     return settings;
   } catch (error) {

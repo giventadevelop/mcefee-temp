@@ -13,7 +13,12 @@ import type {
   ProfileProjectDTO,
   ProfileFamilyMemberDTO,
 } from '@/types/profileSite';
-import type { TenantOrganizationDTO } from '@/types';
+import type { TenantOrganizationDTO, TenantSettingsDTO } from '@/types';
+import {
+  isTenantOrganizationStub,
+  resolveTenantContact,
+  type ResolvedTenantContact,
+} from '@/lib/resolveTenantOrganizationIdentity';
 
 function getApiBase() {
   return getApiBaseUrl();
@@ -43,30 +48,61 @@ export async function fetchPublishedPublicProfileForPagesServer(): Promise<Publi
   }
 }
 
-/**
- * Tenant organization address fields for Contact page footer block.
- */
-export async function fetchTenantOrganizationForProfilePagesServer(): Promise<TenantOrganizationDTO | null> {
+async function fetchHydratedTenantSettingsServer(): Promise<TenantSettingsDTO | null> {
   try {
     const params = new URLSearchParams({
       'tenantId.equals': getTenantId(),
       size: '1',
     });
-    const res = await fetchWithJwtRetry(`${getApiBase()}/api/tenant-organizations?${params}`, {
+    const res = await fetchWithJwtRetry(`${getApiBase()}/api/tenant-settings?${params}`, {
       cache: 'no-store',
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const list = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.content)
-        ? data.content
-        : [];
-    return (list[0] as TenantOrganizationDTO) ?? null;
+    const list = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
+    const settings = (list[0] ?? (!Array.isArray(data) ? data : null)) as TenantSettingsDTO | null;
+    if (!settings) return null;
+
+    if (isTenantOrganizationStub(settings.tenantOrganization)) {
+      try {
+        const orgRes = await fetchWithJwtRetry(
+          `${getApiBase()}/api/tenant-organizations/${settings.tenantOrganization.id}`,
+          { cache: 'no-store' }
+        );
+        if (orgRes.ok) {
+          const orgData = (await orgRes.json()) as TenantOrganizationDTO;
+          if (orgData && !Array.isArray(orgData)) {
+            return { ...settings, tenantOrganization: orgData };
+          }
+        }
+      } catch (orgError) {
+        console.error('[fetchHydratedTenantSettingsServer] org lookup failed', orgError);
+      }
+    }
+    return settings;
   } catch (error) {
-    console.error('[fetchTenantOrganizationForProfilePagesServer]', error);
+    console.error('[fetchHydratedTenantSettingsServer]', error);
     return null;
   }
+}
+
+/**
+ * Tenant organization address fields for Contact page footer block.
+ * Resolves via tenant-settings + /api/tenant-organizations/{id} (list endpoint ignores tenantId.equals).
+ */
+export async function fetchTenantOrganizationForProfilePagesServer(): Promise<TenantOrganizationDTO | null> {
+  const settings = await fetchHydratedTenantSettingsServer();
+  const org = settings?.tenantOrganization ?? null;
+  if (!org || isTenantOrganizationStub(org)) return null;
+  return org;
+}
+
+/**
+ * Resolved public tenant contact info (org-first, settings-fallback) for SSR pages.
+ */
+export async function fetchTenantContactServer(): Promise<ResolvedTenantContact> {
+  const settings = await fetchHydratedTenantSettingsServer();
+  return resolveTenantContact(settings?.tenantOrganization, settings);
 }
 
 /**

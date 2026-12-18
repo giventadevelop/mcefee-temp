@@ -19,12 +19,11 @@ import {
 } from '@adwiise/site-features/contact-form';
 import { useTenantSettings } from '@/components/TenantSettingsProvider';
 import { CopyFieldButton } from '@/components/CopyFieldButton';
+import { SocialIconLink } from '@/components/social/SocialIconLink';
+import { resolveTenantContact } from '@/lib/resolveTenantOrganizationIdentity';
 
 /** Inbox that receives every public contact submission. */
 const SALES_INBOX = 'sales@giventa.com';
-
-const FALLBACK_PHONE = '(908) 516-8781';
-const FALLBACK_EMAIL = 'Contactus@mcefee.org';
 
 /**
  * Public contact details plus a message form.
@@ -32,9 +31,16 @@ const FALLBACK_EMAIL = 'Contactus@mcefee.org';
  * to the address entered on the form (CONTACT email type).
  */
 export function PublicContactMessageForm() {
-  const { settings } = useTenantSettings();
-  const phone = settings?.phoneNumber?.trim() || FALLBACK_PHONE;
-  const publicEmail = settings?.email?.trim() || FALLBACK_EMAIL;
+  const { settings, organization, organizationIdentity } = useTenantSettings();
+  const {
+    organizationName,
+    description,
+    phone,
+    email: publicEmail,
+    addressSingleLine,
+    socialLinks,
+  } = resolveTenantContact(organization, settings, organizationIdentity);
+  const displayOrgName = description || organizationName || 'MCEFEE';
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,39 +97,66 @@ export function PublicContactMessageForm() {
               <Building2 aria-hidden="true" />
               Organization
             </span>
-            <strong>Malayali Cultural Exchange Foundation for Education and Events</strong>
+            <strong>{displayOrgName}</strong>
           </li>
-          <li>
-            <span className="mh-contact-fact-label">
-              <MapPin aria-hidden="true" />
-              Address
-            </span>
-            <strong className="inline-flex items-center gap-2 flex-wrap">
-              New Jersey, USA
-              <CopyFieldButton value="New Jersey, USA" label="address" />
-            </strong>
-          </li>
-          <li>
-            <span className="mh-contact-fact-label">
-              <Phone aria-hidden="true" />
-              Phone
-            </span>
-            <span className="inline-flex items-center gap-2 flex-wrap">
-              <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
-              <CopyFieldButton value={phone} label="phone number" />
-            </span>
-          </li>
-          <li>
-            <span className="mh-contact-fact-label">
-              <Mail aria-hidden="true" />
-              Email
-            </span>
-            <span className="inline-flex items-center gap-2 flex-wrap">
-              <a href={`mailto:${publicEmail}`}>{publicEmail}</a>
-              <CopyFieldButton value={publicEmail} label="email address" />
-            </span>
-          </li>
+          {addressSingleLine && (
+            <li>
+              <span className="mh-contact-fact-label">
+                <MapPin aria-hidden="true" />
+                Address
+              </span>
+              <strong className="inline-flex items-center gap-2 flex-wrap">
+                {addressSingleLine}
+                <CopyFieldButton value={addressSingleLine} label="address" />
+              </strong>
+            </li>
+          )}
+          {phone && (
+            <li>
+              <span className="mh-contact-fact-label">
+                <Phone aria-hidden="true" />
+                Phone
+              </span>
+              <span className="inline-flex items-center gap-2 flex-wrap">
+                <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
+                <CopyFieldButton value={phone} label="phone number" />
+              </span>
+            </li>
+          )}
+          {publicEmail && (
+            <li>
+              <span className="mh-contact-fact-label">
+                <Mail aria-hidden="true" />
+                Email
+              </span>
+              <span className="inline-flex items-center gap-2 flex-wrap">
+                <a href={`mailto:${publicEmail}`}>{publicEmail}</a>
+                <CopyFieldButton value={publicEmail} label="email address" />
+              </span>
+            </li>
+          )}
         </ul>
+        {socialLinks.length > 0 && (
+          <div className="mt-6">
+            <p className="mh-eyebrow" style={{ marginBottom: 12 }}>
+              Follow us
+            </p>
+            <ul
+              className="mh-social-icon-row flex flex-wrap gap-2.5"
+              aria-label="Social media links"
+            >
+              {socialLinks.map((social) => (
+                <li key={social.platform}>
+                  <SocialIconLink
+                    platform={social.platform}
+                    href={social.href}
+                    ariaLabel={social.ariaLabel}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <form className="mh-contact-form" onSubmit={handleSubmit} noValidate>

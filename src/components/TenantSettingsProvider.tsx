@@ -9,6 +9,7 @@ import {
   HOMEPAGE_CACHE_INVALIDATE_CHANNEL,
 } from '@/lib/homepageCacheKeys';
 import {
+  isTenantOrganizationStub,
   resolveTenantOrganizationIdentity,
   type TenantOrganizationIdentity,
 } from '@/lib/resolveTenantOrganizationIdentity';
@@ -160,7 +161,10 @@ export const TenantSettingsProvider: React.FC<TenantSettingsProviderProps> = ({ 
       const cachedData = sessionStorage.getItem(CACHE_KEY);
       if (cachedData) {
         const { data, timestamp } = JSON.parse(cachedData);
-        if (Date.now() - timestamp < CACHE_DURATION) {
+        if (
+          Date.now() - timestamp < CACHE_DURATION &&
+          !isTenantOrganizationStub(data?.tenantOrganization)
+        ) {
           setSettings(data);
           setOrganization(data.tenantOrganization ?? null);
           setLoading(false);
@@ -186,7 +190,10 @@ export const TenantSettingsProvider: React.FC<TenantSettingsProviderProps> = ({ 
         const cachedData = sessionStorage.getItem(CACHE_KEY);
         if (cachedData) {
           const { data, timestamp } = JSON.parse(cachedData);
-          if (Date.now() - timestamp < CACHE_DURATION) {
+          if (
+            Date.now() - timestamp < CACHE_DURATION &&
+            !isTenantOrganizationStub(data?.tenantOrganization)
+          ) {
             console.log('✅ Using cached tenant settings data');
             setSettings(data);
             setOrganization(data.tenantOrganization ?? null);
@@ -228,14 +235,12 @@ export const TenantSettingsProvider: React.FC<TenantSettingsProviderProps> = ({ 
             let orgRecord: TenantOrganizationDTO | null =
               tenantSettings.tenantOrganization ?? null;
 
-            if (!orgRecord?.id && tenantSettings.tenantId) {
+            // Fetch full organization by ID when tenant-settings returns an id-only stub.
+            // Do NOT fall back to unfiltered ?tenantId.equals= list lookup (backend ignores it).
+            if (isTenantOrganizationStub(orgRecord)) {
               try {
-                const orgParams = new URLSearchParams({
-                  'tenantId.equals': tenantSettings.tenantId,
-                  size: '1',
-                });
                 const orgResponse = await fetch(
-                  `/api/proxy/tenant-organizations?${orgParams.toString()}`,
+                  `/api/proxy/tenant-organizations/${orgRecord.id}`,
                   {
                     method: 'GET',
                     headers: { 'Content-Type': 'application/json' },
@@ -244,10 +249,10 @@ export const TenantSettingsProvider: React.FC<TenantSettingsProviderProps> = ({ 
                 );
                 if (orgResponse.ok) {
                   const orgData = await orgResponse.json();
-                  orgRecord = Array.isArray(orgData) ? orgData[0] ?? null : orgData;
+                  orgRecord = (orgData && !Array.isArray(orgData) ? orgData : orgRecord) as TenantOrganizationDTO;
                 }
               } catch (orgError) {
-                console.warn('Failed to fetch tenant organization for identity:', orgError);
+                console.warn('Failed to hydrate tenant organization by ID:', orgError);
               }
             }
 
@@ -257,7 +262,10 @@ export const TenantSettingsProvider: React.FC<TenantSettingsProviderProps> = ({ 
             const cacheKey = version != null ? getHomepageCacheKey('homepage_tenant_settings_cache', version) : CACHE_KEY_BASE;
             try {
               sessionStorage.setItem(cacheKey, JSON.stringify({
-                data: tenantSettings,
+                data: {
+                  ...tenantSettings,
+                  tenantOrganization: orgRecord ?? tenantSettings.tenantOrganization ?? null,
+                },
                 timestamp: Date.now()
               }));
               if (version != null) {

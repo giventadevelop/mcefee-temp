@@ -3,6 +3,7 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import {
   fetchPublishedPublicProfileForPagesServer,
+  fetchTenantContactServer,
 } from '@/lib/profileSiteServer';
 import { PUBLIC_RIBBON_IMAGE } from '@/lib/publicRibbonImage';
 
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ProfileAboutPage() {
-  const profile = await fetchPublishedPublicProfileForPagesServer();
+  const [profile, contact] = await Promise.all([
+    fetchPublishedPublicProfileForPagesServer(),
+    fetchTenantContactServer(),
+  ]);
   if (!profile || !profile.bioMarkdown?.trim()) {
     return (
       <main className="mh-events-page modernist-home">
@@ -67,12 +71,21 @@ export default async function ProfileAboutPage() {
                 Legal name
               </p>
               <p className="mh-about-legal-name">
-                Malayali Cultural Exchange Foundation for Education and Events
+                {contact.description ||
+                  contact.organizationName ||
+                  'Malayali Cultural Exchange Foundation for Education and Events'}
               </p>
-              <p className="mh-about-legal-contact">
-                New Jersey, USA · <a href="tel:+19085168781">(908) 516-8781</a> ·{' '}
-                <a href="mailto:Contactus@mcefee.org">Contactus@mcefee.org</a>
-              </p>
+              {(contact.addressSingleLine || contact.phone || contact.email) && (
+                <p className="mh-about-legal-contact">
+                  {contact.addressSingleLine && <span>{contact.addressSingleLine}</span>}
+                  {contact.addressSingleLine && (contact.phone || contact.email) && ' · '}
+                  {contact.phone && (
+                    <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}>{contact.phone}</a>
+                  )}
+                  {contact.phone && contact.email && ' · '}
+                  {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+                </p>
+              )}
               <p>
                 <Link href="/contact" className="mh-btn mh-btn-primary">
                   Contact us
